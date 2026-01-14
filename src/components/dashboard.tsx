@@ -8,7 +8,7 @@ import { PostList } from './post-list';
 import { Switch } from '@/components/ui/switch';
 import { Label } from '@/components/ui/label';
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
-import { Leaf, TableIcon, Rss } from 'lucide-react';
+import { Leaf, TableIcon, Rss, BarChart } from 'lucide-react';
 
 interface RedditTrendsDashboardProps {
   initialData: WordCount[];
@@ -31,18 +31,34 @@ export function RedditTrendsDashboard({ initialData, posts }: RedditTrendsDashbo
         </p>
       </header>
       
-      <div className="grid grid-cols-1 lg:grid-cols-3 gap-8">
-        <div className="lg:col-span-2">
+      <div className="grid grid-cols-1 lg:grid-cols-2 gap-8 items-start">
+        <Card>
+            <CardHeader>
+                <div className="flex items-center gap-2">
+                    <Rss className="h-5 w-5" />
+                    <CardTitle>Recent Posts</CardTitle>
+                </div>
+                <CardDescription>Latest posts from the RSS feed. Scroll to see more.</CardDescription>
+            </CardHeader>
+            <CardContent>
+                <PostList posts={posts} />
+            </CardContent>
+        </Card>
+
+        <div className="flex flex-col gap-8">
             <Card>
                 <CardHeader>
                   <div className="flex flex-col sm:flex-row justify-between items-start sm:items-center gap-4">
                       <div>
-                        <CardTitle>Most Frequent Words</CardTitle>
+                        <div className="flex items-center gap-2">
+                          <BarChart className="h-5 w-5" />
+                          <CardTitle>Most Frequent Words</CardTitle>
+                        </div>
                         <CardDescription>Top 20 most mentioned words in recent posts.</CardDescription>
                       </div>
                       <div className="flex items-center space-x-2">
                         <TableIcon className="h-4 w-4" />
-                        <Label htmlFor="table-toggle">Show Data Table</Label>
+                        <Label htmlFor="table-toggle">Show Table</Label>
                         <Switch
                           id="table-toggle"
                           checked={showTable}
@@ -56,35 +72,20 @@ export function RedditTrendsDashboard({ initialData, posts }: RedditTrendsDashbo
                   <WordChart data={topWords} />
                 </CardContent>
             </Card>
-        </div>
 
-        <div className="lg:row-start-1 lg:col-start-3">
-            <Card>
+            {showTable && (
+                <Card>
                 <CardHeader>
-                    <div className="flex items-center gap-2">
-                        <Rss className="h-5 w-5" />
-                        <CardTitle>Recent Posts</CardTitle>
-                    </div>
-                    <CardDescription>Latest posts from the RSS feed.</CardDescription>
+                    <CardTitle>Full Word Count Data</CardTitle>
+                    <CardDescription>A complete list of all unique words and their counts.</CardDescription>
                 </CardHeader>
                 <CardContent>
-                    <PostList posts={posts} />
+                    <WordTable data={initialData} />
                 </CardContent>
-            </Card>
+                </Card>
+            )}
         </div>
       </div>
-      
-      {showTable && (
-        <Card>
-          <CardHeader>
-            <CardTitle>Full Word Count Data</CardTitle>
-            <CardDescription>A complete list of all unique words and their counts. You can sort and filter the data.</CardDescription>
-          </CardHeader>
-          <CardContent>
-            <WordTable data={initialData} />
-          </CardContent>
-        </Card>
-      )}
     </div>
   );
 }
