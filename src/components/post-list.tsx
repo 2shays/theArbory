@@ -21,7 +21,7 @@ export function PostList({ posts }: PostListProps) {
   }
 
   return (
-    <ScrollArea className="h-[43rem]" hideScrollbar>
+    <ScrollArea className="h-[43rem]">
         <div className="space-y-4 pr-6">
         {posts.map((post) => (
             <Card key={post.id}>
