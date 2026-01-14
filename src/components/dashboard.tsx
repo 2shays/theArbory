@@ -1,5 +1,6 @@
 'use client';
 
+import { useState } from 'react';
 import type { WordCount, Post } from '@/lib/types';
 import { WordChart } from './word-chart';
 import { WordTable } from './word-table';
@@ -13,7 +14,12 @@ interface RedditTrendsDashboardProps {
 }
 
 export function RedditTrendsDashboard({ initialData, posts }: RedditTrendsDashboardProps) {
+  const [selectedWord, setSelectedWord] = useState<string | null>(null);
   const topWords = initialData.slice(0, 20);
+
+  const handleWordClick = (word: string) => {
+    setSelectedWord((prevWord) => (prevWord === word ? null : word));
+  };
 
   return (
     <div className="flex flex-col gap-8">
@@ -35,10 +41,10 @@ export function RedditTrendsDashboard({ initialData, posts }: RedditTrendsDashbo
                         <Rss className="h-5 w-5" />
                         <CardTitle>Recent Posts</CardTitle>
                     </div>
-                    <CardDescription>Latest posts from the RSS feed. Scroll to see more.</CardDescription>
+                    <CardDescription>Latest posts from the RSS feed. Click a word on the right to highlight posts.</CardDescription>
                 </CardHeader>
                 <CardContent>
-                    <PostList posts={posts} />
+                    <PostList posts={posts} highlightWord={selectedWord} />
                 </CardContent>
             </Card>
         </div>
@@ -50,10 +56,10 @@ export function RedditTrendsDashboard({ initialData, posts }: RedditTrendsDashbo
                         <BarChart className="h-5 w-5" />
                         <CardTitle>Most Frequent Words</CardTitle>
                     </div>
-                    <CardDescription>Top 20 most mentioned words in recent posts.</CardDescription>
+                    <CardDescription>Top 20 words. Click one to highlight relevant posts.</CardDescription>
                 </CardHeader>
                 <CardContent>
-                <WordChart data={topWords} />
+                    <WordChart data={topWords} onWordClick={handleWordClick} selectedWord={selectedWord} />
                 </CardContent>
             </Card>
         </div>

@@ -1,11 +1,13 @@
 'use client';
 
 import type { WordCount } from '@/lib/types';
-import { Bar, BarChart, CartesianGrid, XAxis, YAxis, Tooltip, LabelList } from 'recharts';
+import { Bar, BarChart, CartesianGrid, XAxis, YAxis, Tooltip, LabelList, Cell } from 'recharts';
 import { ChartContainer, ChartTooltipContent } from '@/components/ui/chart';
 
 interface WordChartProps {
   data: WordCount[];
+  onWordClick: (word: string) => void;
+  selectedWord: string | null;
 }
 
 const chartConfig = {
@@ -16,7 +18,7 @@ const chartConfig = {
 } satisfies import('@/components/ui/chart').ChartConfig;
 
 
-export function WordChart({ data }: WordChartProps) {
+export function WordChart({ data, onWordClick, selectedWord }: WordChartProps) {
     if (!data || data.length === 0) {
         return (
             <div className="flex items-center justify-center h-96 text-muted-foreground">
@@ -25,11 +27,13 @@ export function WordChart({ data }: WordChartProps) {
         )
     }
 
+  const reversedData = [...data].reverse();
+
   return (
     <ChartContainer config={chartConfig} className="w-full h-[43rem]">
       <BarChart 
         accessibilityLayer 
-        data={data} 
+        data={reversedData} 
         layout="vertical"
         margin={{ top: 5, right: 10, left: 10, bottom: 5 }}
       >
@@ -54,13 +58,19 @@ export function WordChart({ data }: WordChartProps) {
           cursor={{ fill: 'hsl(var(--muted))' }}
           content={<ChartTooltipContent indicator="dot" />}
         />
-        <Bar dataKey="count" fill="var(--color-count)" radius={4}>
+        <Bar dataKey="count" radius={4} cursor="pointer" onClick={(d) => onWordClick(d.word)}>
             <LabelList 
                 dataKey="word" 
                 position="insideLeft" 
                 offset={8} 
                 className="fill-primary-foreground text-sm"
             />
+            {reversedData.map((entry) => (
+                <Cell 
+                    key={`cell-${entry.word}`} 
+                    fill={entry.word === selectedWord ? 'hsl(var(--accent))' : 'hsl(var(--primary))'}
+                />
+            ))}
         </Bar>
       </BarChart>
     </ChartContainer>
