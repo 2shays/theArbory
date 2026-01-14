@@ -1,7 +1,7 @@
 'use client';
 
 import type { WordCount } from '@/lib/types';
-import { Bar, BarChart, CartesianGrid, XAxis, YAxis, Tooltip } from 'recharts';
+import { Bar, BarChart, CartesianGrid, XAxis, YAxis, Tooltip, LabelList } from 'recharts';
 import { ChartContainer, ChartTooltipContent } from '@/components/ui/chart';
 
 interface WordChartProps {
@@ -24,15 +24,12 @@ export function WordChart({ data }: WordChartProps) {
             </div>
         )
     }
-  
-  // Reverse data for horizontal chart to show highest value at the top
-  const reversedData = [...data].reverse();
 
   return (
     <ChartContainer config={chartConfig} className="w-full h-[43rem]">
       <BarChart 
         accessibilityLayer 
-        data={reversedData} 
+        data={data} 
         layout="vertical"
         margin={{ top: 5, right: 10, left: 10, bottom: 5 }}
       >
@@ -42,10 +39,8 @@ export function WordChart({ data }: WordChartProps) {
           type="category"
           tickLine={false}
           axisLine={false}
-          tickMargin={8}
-          interval={0}
-          tick={{ fill: 'hsl(var(--foreground))', fontSize: 12 }}
-          width={80}
+          tick={false}
+          width={0}
         />
         <XAxis
           type="number"
@@ -59,7 +54,14 @@ export function WordChart({ data }: WordChartProps) {
           cursor={{ fill: 'hsl(var(--muted))' }}
           content={<ChartTooltipContent indicator="dot" />}
         />
-        <Bar dataKey="count" fill="var(--color-count)" radius={4} />
+        <Bar dataKey="count" fill="var(--color-count)" radius={4}>
+            <LabelList 
+                dataKey="word" 
+                position="insideLeft" 
+                offset={8} 
+                className="fill-primary-foreground text-sm"
+            />
+        </Bar>
       </BarChart>
     </ChartContainer>
   );
