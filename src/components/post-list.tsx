@@ -2,8 +2,7 @@
 
 import { formatDistanceToNow } from 'date-fns';
 import type { Post } from '@/lib/types';
-import { Card, CardContent, CardDescription, CardFooter, CardHeader, CardTitle } from '@/components/ui/card';
-import { Avatar, AvatarFallback, AvatarImage } from './ui/avatar';
+import { Card, CardDescription, CardFooter, CardHeader, CardTitle } from '@/components/ui/card';
 import { Button } from './ui/button';
 import { ExternalLink } from 'lucide-react';
 import { ScrollArea } from './ui/scroll-area';
@@ -26,24 +25,12 @@ export function PostList({ posts }: PostListProps) {
         <div className="space-y-4">
         {posts.map((post) => (
             <Card key={post.id}>
-            <CardHeader>
+            <CardHeader className="pb-4">
                 <CardTitle className="text-base">{post.title}</CardTitle>
                 <CardDescription className="text-xs">
-                    <div className="flex items-center gap-2">
-                        <Avatar className="h-5 w-5">
-                            <AvatarFallback>{post.author.charAt(0).toUpperCase()}</AvatarFallback>
-                        </Avatar>
-                        <span>{post.author}</span>
-                        <span>&middot;</span>
-                        <span>
-                        {formatDistanceToNow(new Date(post.updated), { addSuffix: true })}
-                        </span>
-                    </div>
+                    {formatDistanceToNow(new Date(post.updated), { addSuffix: true })}
                 </CardDescription>
             </CardHeader>
-            <CardContent>
-                <p className="text-sm text-muted-foreground line-clamp-3">{post.content}</p>
-            </CardContent>
             <CardFooter>
                 <Button asChild variant="link" size="sm" className="p-0 h-auto">
                     <a href={post.link} target="_blank" rel="noopener noreferrer">
