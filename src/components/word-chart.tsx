@@ -1,8 +1,8 @@
 'use client';
 
 import type { WordCount } from '@/lib/types';
-import { Bar, BarChart, CartesianGrid, XAxis, YAxis } from 'recharts';
-import { ChartContainer, ChartTooltip, ChartTooltipContent } from '@/components/ui/chart';
+import { Bar, BarChart, CartesianGrid, XAxis, YAxis, Tooltip } from 'recharts';
+import { ChartContainer, ChartTooltipContent } from '@/components/ui/chart';
 
 interface WordChartProps {
   data: WordCount[];
@@ -24,34 +24,39 @@ export function WordChart({ data }: WordChartProps) {
             </div>
         )
     }
+  
+  // Reverse data for horizontal chart to show highest value at the top
+  const reversedData = [...data].reverse();
 
   return (
-    <ChartContainer config={chartConfig} className="w-full h-96">
+    <ChartContainer config={chartConfig} className="w-full h-[43rem]">
       <BarChart 
         accessibilityLayer 
-        data={data} 
-        margin={{ top: 5, right: 10, left: 0, bottom: 60 }}
+        data={reversedData} 
+        layout="vertical"
+        margin={{ top: 5, right: 10, left: 10, bottom: 5 }}
       >
-        <CartesianGrid vertical={false} />
-        <XAxis
+        <CartesianGrid horizontal={false} />
+        <YAxis
           dataKey="word"
+          type="category"
           tickLine={false}
           axisLine={false}
           tickMargin={8}
-          angle={-45}
-          textAnchor="end"
           interval={0}
           tick={{ fill: 'hsl(var(--foreground))', fontSize: 12 }}
+          width={80}
         />
-        <YAxis
+        <XAxis
+          type="number"
           tickLine={false}
           axisLine={false}
           tickMargin={8}
           tick={{ fill: 'hsl(var(--foreground))', fontSize: 12 }}
           allowDecimals={false}
         />
-        <ChartTooltip
-          cursor={false}
+        <Tooltip
+          cursor={{ fill: 'hsl(var(--muted))' }}
           content={<ChartTooltipContent indicator="dot" />}
         />
         <Bar dataKey="count" fill="var(--color-count)" radius={4} />
