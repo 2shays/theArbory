@@ -15,7 +15,8 @@ const STOP_WORDS = new Set([
   'those', 'through', 'to', 'too', 'under', 'until', 'up', 'very', 'was', 'wasn\'t', 'we', 'we\'d', 'we\'ll', 'we\'re',
   'we\'ve', 'were', 'weren\'t', 'what', 'what\'s', 'when', 'when\'s', 'where', 'where\'s', 'which', 'while', 'who',
   'who\'s', 'whom', 'why', 'why\'s', 'with', 'won\'t', 'would', 'wouldn\'t', 'www', 'you', 'you\'d', 'you\'ll',
-  'you\'re', 'you\'ve', 'your', 'yours', 'yourself', 'yourselves', 'https', 'http', 'reddit', 'comments', 'post', 'posts', 'deleted', 'removed'
+  'you\'re', 'you\'ve', 'your', 'yours', 'yourself', 'yourselves', 'https', 'http', 'reddit', 'comments', 'post', 'posts',
+  'deleted', 'removed', 'link', 'submitted', 'amp'
 ]);
 
 
@@ -91,7 +92,7 @@ export async function getPosts(): Promise<Post[]> {
             const contentHtml = entry.match(/<content type="html">([\s\S]*?)<\/content>/)?.[1] || '';
             const content = stripHtml(decodeHtmlEntities(contentHtml));
 
-            return { id, title, link, author, updated, content };
+            return { id, title: decodeHtmlEntities(title), link, author, updated, content };
         });
 
         return posts;
