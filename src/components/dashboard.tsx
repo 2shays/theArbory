@@ -31,7 +31,7 @@ export function RedditTrendsDashboard({ initialData, posts }: RedditTrendsDashbo
         </p>
       </header>
       
-      <div className="grid grid-cols-1 lg:grid-cols-2 gap-8 items-start">
+      <div className="grid grid-cols-1 gap-8 items-start">
         <Card>
             <CardHeader>
                 <div className="flex items-center gap-2">

@@ -21,7 +21,21 @@ const STOP_WORDS = new Set([
 
 
 function decodeHtmlEntities(text: string): string {
-    return text.replace(/&lt;/g, '<').replace(/&gt;/g, '>').replace(/&amp;/g, '&').replace(/&quot;/g, '"').replace(/&#39;/g, "'");
+    // A more comprehensive list of HTML entities.
+    const entities: [RegExp, string][] = [
+        [/&lt;/g, '<'],
+        [/&gt;/g, '>'],
+        [/&amp;/g, '&'],
+        [/&quot;/g, '"'],
+        [/&#39;/g, "'"],
+        [/&#x2F;/g, '/'],
+        [/&#x27;/g, "'"]
+    ];
+
+    for (const [entity, char] of entities) {
+        text = text.replace(entity, char);
+    }
+    return text;
 }
 
 function stripHtml(text: string): string {
