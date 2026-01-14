@@ -29,7 +29,8 @@ function decodeHtmlEntities(text: string): string {
         [/&quot;/g, '"'],
         [/&#39;/g, "'"],
         [/&#x2F;/g, '/'],
-        [/&#x27;/g, "'"]
+        [/&#x27;/g, "'"],
+        [/&#32;/g, ' '],
     ];
 
     for (const [entity, char] of entities) {
@@ -100,11 +101,18 @@ export async function getPosts(): Promise<Post[]> {
         const posts: Post[] = entries.map(entry => {
             const id = entry.match(/<id>([\s\S]*?)<\/id>/)?.[1] || '';
             const title = entry.match(/<title>([\s\S]*?)<\/title>/)?.[1] || '';
-            const link = entry.match(/<link href="([\s\S]*?)"\/>/)?.[1] || '';
+            const link = entry.match(/<link href="([^"]*)"/)?.[1] || '';
             const author = entry.match(/<author><name>([\s\S]*?)<\/name><\/author>/)?.[1] || 'N/A';
             const updated = entry.match(/<updated>([\s\S]*?)<\/updated>/)?.[1] || '';
+            
+            // Extract content, decode entities, and then strip all HTML tags.
             const contentHtml = entry.match(/<content type="html">([\s\S]*?)<\/content>/)?.[1] || '';
-            const content = stripHtml(decodeHtmlEntities(contentHtml));
+            const decodedContent = decodeHtmlEntities(contentHtml);
+            const content = stripHtml(decodedContent)
+                // Also remove the "submitted by..." footer from the content.
+                .replace(/submitted by\s*\/u\/[\w-]+\s*\[link\]\s*\[comments\]/, '')
+                .trim();
+
 
             return { id, title: decodeHtmlEntities(title), link, author, updated, content };
         });

@@ -32,7 +32,7 @@ export function PostList({ posts }: PostListProps) {
                   </CardDescription>
               </CardHeader>
               <CardContent className="pb-4">
-                  <p className="text-sm text-muted-foreground line-clamp-2">
+                  <p className="text-sm text-muted-foreground line-clamp-3">
                       {post.content}
                   </p>
               </CardContent>
