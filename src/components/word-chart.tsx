@@ -63,9 +63,7 @@ export function WordChart({ data, onWordClick, selectedWord }: WordChartProps) {
                 dataKey="word" 
                 position="insideLeft" 
                 offset={8} 
-                className="fill-primary-foreground text-sm"
-                cursor="pointer"
-                onClick={(d: any) => onWordClick(d.value)}
+                className="fill-primary-foreground text-sm pointer-events-none"
             />
             {sortedData.map((entry) => (
                 <Cell 
