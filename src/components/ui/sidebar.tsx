@@ -534,11 +534,10 @@ const sidebarMenuButtonVariants = cva(
 )
 
 const SidebarMenuButton = React.forwardRef<
-  HTMLButtonElement,
-  React.ComponentProps<"button"> & {
+  React.ElementRef<typeof Button>,
+  React.ComponentProps<typeof Button> & {
     isActive?: boolean
     tooltip?: string | React.ComponentProps<typeof TooltipContent>
-    asChild?: boolean
   } & VariantProps<typeof sidebarMenuButtonVariants>
 >(
   (
@@ -546,16 +545,16 @@ const SidebarMenuButton = React.forwardRef<
       isActive = false,
       variant = "default",
       size = "default",
+      asChild = false,
       tooltip,
       className,
       children,
-      asChild = false,
       ...props
     },
     ref
   ) => {
     const { isMobile, state } = useSidebar()
-    const Comp = asChild ? Slot : "button"
+    const Comp = asChild ? Slot : Button
 
     const button = (
       <Comp
