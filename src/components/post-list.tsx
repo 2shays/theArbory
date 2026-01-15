@@ -49,7 +49,7 @@ export function PostList({ posts, highlightWord }: PostListProps) {
             return (
                 <Card key={post.id} className={cn("transition-opacity", isDimmed && "opacity-40")}>
                   <CardHeader className="p-4 pb-2">
-                      <CardTitle className="text-base leading-snug">{post.title}</CardTitle>
+                      <CardTitle className="text-base leading-snug whitespace-normal">{post.title}</CardTitle>
                       <CardDescription className="text-xs pt-1">
                           {formatDistanceToNow(new Date(post.updated), { addSuffix: true })}
                       </CardDescription>
