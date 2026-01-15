@@ -538,6 +538,7 @@ const SidebarMenuButton = React.forwardRef<
   React.ComponentProps<"button"> & {
     isActive?: boolean
     tooltip?: string | React.ComponentProps<typeof TooltipContent>
+    asChild?: boolean
   } & VariantProps<typeof sidebarMenuButtonVariants>
 >(
   (
@@ -548,14 +549,16 @@ const SidebarMenuButton = React.forwardRef<
       tooltip,
       className,
       children,
+      asChild = false,
       ...props
     },
     ref
   ) => {
     const { isMobile, state } = useSidebar()
+    const Comp = asChild ? Slot : "button"
 
     const button = (
-      <button
+      <Comp
         ref={ref}
         data-sidebar="menu-button"
         data-size={size}
@@ -564,7 +567,7 @@ const SidebarMenuButton = React.forwardRef<
         {...props}
       >
         {children}
-      </button>
+      </Comp>
     )
 
     if (!tooltip) {
