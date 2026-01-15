@@ -43,44 +43,88 @@ function stripHtml(text: string): string {
     return text.replace(/<[^>]*>/g, '');
 }
 
-async function getRssFeed(): Promise<string> {
-    const response = await fetch('https://www.reddit.com/r/sustainability/.rss', { next: { revalidate: 3600 } }); // Revalidate every hour
+async function getRssFeed(subreddit: string): Promise<string> {
+    const response = await fetch(`https://www.reddit.com/r/${subreddit}/.rss`, { next: { revalidate: 3600 } }); // Revalidate every hour
     if (!response.ok) {
-        throw new Error(`Failed to fetch RSS feed: ${response.statusText}`);
+        console.error(`Failed to fetch RSS feed for r/${subreddit}: ${response.statusText}`);
+        return ''; // Return empty string on error to not break Promise.all
     }
     return response.text();
 }
 
-export async function getWordFrequency(): Promise<WordCount[]> {
-    try {
-        const xmlText = await getRssFeed();
+async function processFeeds<T>(
+    subreddits: string[],
+    parser: (xmlText: string, subreddit: string) => T[]
+): Promise<T[]> {
+    const feedPromises = subreddits.map(sub => getRssFeed(sub));
+    const xmlFeeds = await Promise.all(feedPromises);
 
-        const titleRegex = /<title>([\s\S]*?)<\/title>/g;
-        const contentRegex = /<content type="html">([\s\S]*?)<\/content>/g;
-        const authorRegex = /<author>[\s\S]*?<name>([\s\S]*?)<\/name>[\s\S]*?<\/author>/g;
+    const results = xmlFeeds.flatMap((xmlText, index) => {
+        if (xmlText) {
+            return parser(xmlText, subreddits[index]);
+        }
+        return [];
+    });
 
-        let titles = [...xmlText.matchAll(titleRegex)].map(match => match[1]);
-        // The first title is the subreddit name, so we skip it.
-        titles = titles.slice(1);
+    return results;
+}
+
+function parseWordFrequency(xmlText: string): WordCount[] {
+     const titleRegex = /<title>([\s\S]*?)<\/title>/g;
+    const contentRegex = /<content type="html">([\s\S]*?)<\/content>/g;
+    const authorRegex = /<author>[\s\S]*?<name>([\s\S]*?)<\/name>[\s\S]*?<\/author>/g;
+
+    let titles = [...xmlText.matchAll(titleRegex)].map(match => match[1]);
+    titles = titles.slice(1);
+    
+    const contents = [...xmlText.matchAll(contentRegex)].map(match => match[1]);
+    const authors = [...xmlText.matchAll(authorRegex)].map(match => match[1].replace('/u/', '').trim());
+    const authorStopWords = new Set(authors);
+
+
+    const allText = [...titles, ...contents].join(' ');
+
+    const decodedText = decodeHtmlEntities(allText);
+    const plainText = stripHtml(decodedText);
+
+    const words = plainText
+        .toLowerCase()
+        .replace(/[^\w\s']/g, ' ') 
+        .split(/\s+/) 
+        .filter(word => word.length > 2 && !STOP_WORDS.has(word) && !authorStopWords.has(word) && isNaN(parseInt(word)));
+    
+    return words.map(word => ({ word, count: 1 }));
+}
+
+function parsePosts(xmlText: string, subreddit: string): Post[] {
+    const entryRegex = /<entry>([\s\S]*?)<\/entry>/g;
+    const entries = [...xmlText.matchAll(entryRegex)].map(match => match[1]);
+
+    const posts: Post[] = entries.map(entry => {
+        const id = entry.match(/<id>([\s\S]*?)<\/id>/)?.[1] || '';
+        const title = entry.match(/<title>([\s\S]*?)<\/title>/)?.[1] || '';
+        const link = entry.match(/<link href="([^"]*)"/)?.[1] || '';
+        const author = entry.match(/<author><name>([\s\S]*?)<\/name><\/author>/)?.[1] || 'N/A';
+        const updated = entry.match(/<updated>([\s\S]*?)<\/updated>/)?.[1] || '';
         
-        const contents = [...xmlText.matchAll(contentRegex)].map(match => match[1]);
-        const authors = [...xmlText.matchAll(authorRegex)].map(match => match[1].replace('/u/', '').trim());
-        const authorStopWords = new Set(authors);
+        const contentHtml = entry.match(/<content type="html">([\s\S]*?)<\/content>/)?.[1] || '';
+        const decodedContent = decodeHtmlEntities(contentHtml);
+        const content = stripHtml(decodedContent)
+            .replace(/submitted by\s*\/u\/[\w-]+\s*\[link\]\s*\[comments\]/, '')
+            .trim();
 
+        return { id, title: decodeHtmlEntities(title), link, author, updated, content, subreddit };
+    });
 
-        const allText = [...titles, ...contents].join(' ');
+    return posts;
+}
 
-        const decodedText = decodeHtmlEntities(allText);
-        const plainText = stripHtml(decodedText);
-
-        const words = plainText
-            .toLowerCase()
-            .replace(/[^\w\s']/g, ' ') // Remove punctuation except apostrophes
-            .split(/\s+/) // Split by whitespace
-            .filter(word => word.length > 2 && !STOP_WORDS.has(word) && !authorStopWords.has(word) && isNaN(parseInt(word)));
-
+export async function getWordFrequency(subreddits: string[]): Promise<WordCount[]> {
+    try {
+        const allWords = await processFeeds(subreddits, parseWordFrequency);
+        
         const wordCounts: Record<string, number> = {};
-        for (const word of words) {
+        for (const word of allWords.map(w => w.word)) {
             wordCounts[word] = (wordCounts[word] || 0) + 1;
         }
 
@@ -96,32 +140,14 @@ export async function getWordFrequency(): Promise<WordCount[]> {
     }
 }
 
-export async function getPosts(): Promise<Post[]> {
+export async function getPosts(subreddits: string[]): Promise<Post[]> {
     try {
-        const xmlText = await getRssFeed();
-        const entryRegex = /<entry>([\s\S]*?)<\/entry>/g;
-        const entries = [...xmlText.matchAll(entryRegex)].map(match => match[1]);
+        const allPosts = await processFeeds(subreddits, parsePosts);
+        
+        // Sort all posts by date, newest first
+        allPosts.sort((a, b) => new Date(b.updated).getTime() - new Date(a.updated).getTime());
 
-        const posts: Post[] = entries.map(entry => {
-            const id = entry.match(/<id>([\s\S]*?)<\/id>/)?.[1] || '';
-            const title = entry.match(/<title>([\s\S]*?)<\/title>/)?.[1] || '';
-            const link = entry.match(/<link href="([^"]*)"/)?.[1] || '';
-            const author = entry.match(/<author><name>([\s\S]*?)<\/name><\/author>/)?.[1] || 'N/A';
-            const updated = entry.match(/<updated>([\s\S]*?)<\/updated>/)?.[1] || '';
-            
-            // Extract content, decode entities, and then strip all HTML tags.
-            const contentHtml = entry.match(/<content type="html">([\s\S]*?)<\/content>/)?.[1] || '';
-            const decodedContent = decodeHtmlEntities(contentHtml);
-            const content = stripHtml(decodedContent)
-                // Also remove the "submitted by..." footer from the content.
-                .replace(/submitted by\s*\/u\/[\w-]+\s*\[link\]\s*\[comments\]/, '')
-                .trim();
-
-
-            return { id, title: decodeHtmlEntities(title), link, author, updated, content };
-        });
-
-        return posts;
+        return allPosts;
     } catch (error) {
         console.error("Error processing RSS feed for posts:", error);
         return [];

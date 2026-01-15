@@ -8,6 +8,7 @@ import { Button } from './ui/button';
 import { ExternalLink } from 'lucide-react';
 import { ScrollArea } from './ui/scroll-area';
 import { cn } from '@/lib/utils';
+import { Badge } from './ui/badge';
 
 interface PostListProps {
   posts: Post[];
@@ -39,8 +40,8 @@ export function PostList({ posts, highlightWord }: PostListProps) {
   }
 
   return (
-    <ScrollArea className="h-full pr-4">
-        <div className="space-y-4">
+    <ScrollArea className="h-full">
+        <div className="space-y-4 pr-1">
         {sortedPosts.map((post) => {
             const isDimmed = highlightWord && 
               !(post.title.toLowerCase().includes(highlightWord.toLowerCase()) || 
@@ -59,12 +60,13 @@ export function PostList({ posts, highlightWord }: PostListProps) {
                           {post.content}
                       </p>
                   </CardContent>
-                  <CardFooter className="p-4 pt-0">
+                  <CardFooter className="p-4 pt-0 flex justify-between items-center">
                       <Button asChild variant="link" size="sm" className="p-0 h-auto text-xs">
                           <a href={post.link} target="_blank" rel="noopener noreferrer">
                               Read more <ExternalLink className="ml-1.5 h-3 w-3" />
                           </a>
                       </Button>
+                      {post.subreddit && <Badge variant="secondary">r/{post.subreddit}</Badge>}
                   </CardFooter>
                 </Card>
             );

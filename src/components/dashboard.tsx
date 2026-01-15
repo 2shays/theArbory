@@ -7,6 +7,7 @@ import { WordTable } from './word-table';
 import { PostList } from './post-list';
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
 import { Leaf, Rss, BarChart, List } from 'lucide-react';
+import { useSubreddit } from '@/contexts/subreddit-context';
 
 interface RedditTrendsDashboardProps {
   initialData: WordCount[];
@@ -15,11 +16,16 @@ interface RedditTrendsDashboardProps {
 
 export function RedditTrendsDashboard({ initialData, posts }: RedditTrendsDashboardProps) {
   const [selectedWord, setSelectedWord] = useState<string | null>(null);
+  const { selectedSubreddits } = useSubreddit();
   const topWords = initialData.slice(0, 20);
 
   const handleWordClick = (word: string) => {
     setSelectedWord((prevWord) => (prevWord === word ? null : word));
   };
+  
+  const subredditDisplayName = selectedSubreddits.length > 0
+    ? selectedSubreddits.map(s => `r/${s.name}`).join(', ')
+    : 'r/sustainability';
 
   return (
     <div className="flex flex-col gap-8">
@@ -29,7 +35,7 @@ export function RedditTrendsDashboard({ initialData, posts }: RedditTrendsDashbo
             <h1 className="text-4xl md:text-5xl font-bold font-headline tracking-tight">Reddit Trends</h1>
         </div>
         <p className="text-lg text-muted-foreground">
-          Word frequency and recent posts from the /r/sustainability subreddit feed.
+          Word frequency and recent posts from {subredditDisplayName}.
         </p>
       </header>
       
@@ -43,7 +49,7 @@ export function RedditTrendsDashboard({ initialData, posts }: RedditTrendsDashbo
                     </div>
                     <CardDescription>Latest posts from the RSS feed. Click a word on the right to highlight posts.</CardDescription>
                 </CardHeader>
-                <CardContent className="h-[43rem] p-6 pt-0">
+                <CardContent className="h-[43rem] p-6">
                     <PostList posts={posts} highlightWord={selectedWord} />
                 </CardContent>
             </Card>
