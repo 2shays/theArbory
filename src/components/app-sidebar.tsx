@@ -12,6 +12,7 @@ import {
 import { usePathname } from 'next/navigation';
 import { LayoutDashboard, Rss, Settings } from 'lucide-react';
 import Link from 'next/link';
+import { useEffect, useState } from 'react';
 
 const menuItems = [
     { href: '/', label: 'Dashboard', icon: LayoutDashboard },
@@ -20,6 +21,14 @@ const menuItems = [
 
 export function AppSidebar() {
   const pathname = usePathname();
+  const [isMounted, setIsMounted] = useState(false);
+
+  useEffect(() => {
+    setIsMounted(true);
+  }, []);
+
+  // Prevent hydration mismatch by disabling active state on server
+  const getIsActive = (href: string) => isMounted && pathname === href;
 
   return (
     <Sidebar>
@@ -36,7 +45,7 @@ export function AppSidebar() {
             <SidebarMenuItem key={item.href}>
               <SidebarMenuButton
                 asChild
-                isActive={pathname === item.href}
+                isActive={getIsActive(item.href)}
                 tooltip={item.label}
               >
                 <Link href={item.href}>
