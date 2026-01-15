@@ -22,63 +22,92 @@ const initialSubreddits: Subreddit[] = [
 export function SubredditProvider({ children }: { children: React.ReactNode }) {
   const [subreddits, setSubreddits] = useState<Subreddit[]>([]);
   const [selectedSubreddits, setSelectedSubreddits] = useState<Subreddit[]>([]);
+  const [isClient, setIsClient] = useState(false);
 
   useEffect(() => {
-    const storedSubs = localStorage.getItem('subreddits');
-    const storedSelected = localStorage.getItem('selectedSubreddits');
-    
-    if (storedSubs) {
-        setSubreddits(JSON.parse(storedSubs));
-    } else {
-        setSubreddits(initialSubreddits);
-    }
-
-    if (storedSelected) {
-        setSelectedSubreddits(JSON.parse(storedSelected));
-    } else {
-        setSelectedSubreddits(initialSubreddits);
-    }
+    setIsClient(true);
   }, []);
 
   useEffect(() => {
-    if (subreddits.length > 0) {
-        localStorage.setItem('subreddits', JSON.stringify(subreddits));
+    if (isClient) {
+      try {
+        const storedSubs = localStorage.getItem('subreddits');
+        if (storedSubs) {
+            setSubreddits(JSON.parse(storedSubs));
+        } else {
+            setSubreddits(initialSubreddits);
+        }
+
+        const storedSelected = localStorage.getItem('selectedSubreddits');
+        if (storedSelected) {
+            setSelectedSubreddits(JSON.parse(storedSelected));
+        } else {
+            setSelectedSubreddits(initialSubreddits);
+        }
+      } catch (error) {
+        console.error("Failed to parse subreddits from localStorage", error);
+        setSubreddits(initialSubreddits);
+        setSelectedSubreddits(initialSubreddits);
+      }
     }
-  }, [subreddits]);
+  }, [isClient]);
 
   useEffect(() => {
-    if (selectedSubreddits.length > 0) {
+    if (isClient && subreddits.length > 0) {
+        localStorage.setItem('subreddits', JSON.stringify(subreddits));
+    }
+  }, [subreddits, isClient]);
+
+  useEffect(() => {
+    if (isClient && selectedSubreddits.length > 0) {
         localStorage.setItem('selectedSubreddits', JSON.stringify(selectedSubreddits));
     }
-  }, [selectedSubreddits]);
+  }, [selectedSubreddits, isClient]);
 
 
   const addSubreddit = (name: string) => {
     const newSub: Subreddit = { id: Date.now().toString(), name: name.toLowerCase().trim() };
     if (!subreddits.find(s => s.name === newSub.name)) {
-      setSubreddits(prev => [...prev, newSub]);
+      const newSubreddits = [...subreddits, newSub];
+      setSubreddits(newSubreddits);
+      if (isClient) {
+        localStorage.setItem('subreddits', JSON.stringify(newSubreddits));
+      }
     }
   };
 
   const removeSubreddit = (id: string) => {
-    setSubreddits(prev => prev.filter(s => s.id !== id));
-    setSelectedSubreddits(prev => prev.filter(s => s.id !== id));
+    const newSubreddits = subreddits.filter(s => s.id !== id);
+    const newSelectedSubreddits = selectedSubreddits.filter(s => s.id !== id);
+    setSubreddits(newSubreddits);
+    setSelectedSubreddits(newSelectedSubreddits);
+    if (isClient) {
+      localStorage.setItem('subreddits', JSON.stringify(newSubreddits));
+      localStorage.setItem('selectedSubreddits', JSON.stringify(newSelectedSubreddits));
+    }
   };
 
   const toggleSubredditSelection = (id: string) => {
-    setSelectedSubreddits(prev => {
-      const isSelected = prev.find(s => s.id === id);
-      if (isSelected) {
-        return prev.filter(s => s.id !== id);
-      } else {
-        const subToAdd = subreddits.find(s => s.id === id);
-        return subToAdd ? [...prev, subToAdd] : prev;
-      }
-    });
+    const newSelectedSubreddits = selectedSubreddits.find(s => s.id === id)
+      ? selectedSubreddits.filter(s => s.id !== id)
+      : [...selectedSubreddits, subreddits.find(s => s.id === id)!];
+    
+    setSelectedSubreddits(newSelectedSubreddits.filter(Boolean)); // filter out potential nulls
+    if (isClient) {
+      localStorage.setItem('selectedSubreddits', JSON.stringify(newSelectedSubreddits.filter(Boolean)));
+    }
+  };
+
+  const value = { 
+    subreddits, 
+    selectedSubreddits, 
+    addSubreddit, 
+    removeSubreddit, 
+    toggleSubredditSelection 
   };
 
   return (
-    <SubredditContext.Provider value={{ subreddits, selectedSubreddits, addSubreddit, removeSubreddit, toggleSubredditSelection }}>
+    <SubredditContext.Provider value={value}>
       {children}
     </SubredditContext.Provider>
   );
