@@ -1,11 +1,13 @@
 'use client';
 
+import { useMemo } from 'react';
 import { formatDistanceToNow } from 'date-fns';
 import type { Post } from '@/lib/types';
 import { Card, CardContent, CardDescription, CardFooter, CardHeader, CardTitle } from '@/components/ui/card';
 import { Button } from './ui/button';
 import { ExternalLink } from 'lucide-react';
 import { ScrollArea } from './ui/scroll-area';
+import { cn } from '@/lib/utils';
 
 interface PostListProps {
   posts: Post[];
@@ -13,6 +15,21 @@ interface PostListProps {
 }
 
 export function PostList({ posts, highlightWord }: PostListProps) {
+  const sortedPosts = useMemo(() => {
+    if (!highlightWord) {
+      return posts;
+    }
+    const highlightedPosts = posts.filter(post => 
+        post.title.toLowerCase().includes(highlightWord.toLowerCase()) || 
+        post.content.toLowerCase().includes(highlightWord.toLowerCase())
+    );
+    const otherPosts = posts.filter(post => 
+        !post.title.toLowerCase().includes(highlightWord.toLowerCase()) && 
+        !post.content.toLowerCase().includes(highlightWord.toLowerCase())
+    );
+    return [...highlightedPosts, ...otherPosts];
+  }, [posts, highlightWord]);
+  
   if (!posts || posts.length === 0) {
     return (
       <div className="flex items-center justify-center h-96 text-muted-foreground">
@@ -24,13 +41,13 @@ export function PostList({ posts, highlightWord }: PostListProps) {
   return (
     <ScrollArea className="h-[43rem]">
         <div className="space-y-4 pr-6">
-        {posts.map((post) => {
-            const isHighlighted = highlightWord && 
-              (post.title.toLowerCase().includes(highlightWord.toLowerCase()) || 
+        {sortedPosts.map((post) => {
+            const isDimmed = highlightWord && 
+              !(post.title.toLowerCase().includes(highlightWord.toLowerCase()) || 
               post.content.toLowerCase().includes(highlightWord.toLowerCase()));
 
             return (
-                <Card key={post.id} data-highlighted={isHighlighted} className="transition-all data-[highlighted=true]:ring-2 data-[highlighted=true]:ring-accent">
+                <Card key={post.id} className={cn("transition-opacity", isDimmed && "opacity-40")}>
                   <CardHeader className="pb-2">
                       <CardTitle className="text-base leading-snug">{post.title}</CardTitle>
                       <CardDescription className="text-xs pt-1">
