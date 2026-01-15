@@ -57,12 +57,16 @@ export async function getWordFrequency(): Promise<WordCount[]> {
 
         const titleRegex = /<title>([\s\S]*?)<\/title>/g;
         const contentRegex = /<content type="html">([\s\S]*?)<\/content>/g;
-        
+        const authorRegex = /<author>[\s\S]*?<name>([\s\S]*?)<\/name>[\s\S]*?<\/author>/g;
+
         let titles = [...xmlText.matchAll(titleRegex)].map(match => match[1]);
         // The first title is the subreddit name, so we skip it.
         titles = titles.slice(1);
         
         const contents = [...xmlText.matchAll(contentRegex)].map(match => match[1]);
+        const authors = [...xmlText.matchAll(authorRegex)].map(match => match[1].replace('/u/', '').trim());
+        const authorStopWords = new Set(authors);
+
 
         const allText = [...titles, ...contents].join(' ');
 
@@ -73,7 +77,7 @@ export async function getWordFrequency(): Promise<WordCount[]> {
             .toLowerCase()
             .replace(/[^\w\s']/g, ' ') // Remove punctuation except apostrophes
             .split(/\s+/) // Split by whitespace
-            .filter(word => word.length > 2 && !STOP_WORDS.has(word) && isNaN(parseInt(word)));
+            .filter(word => word.length > 2 && !STOP_WORDS.has(word) && !authorStopWords.has(word) && isNaN(parseInt(word)));
 
         const wordCounts: Record<string, number> = {};
         for (const word of words) {
