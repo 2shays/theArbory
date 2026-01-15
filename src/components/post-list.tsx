@@ -32,15 +32,15 @@ export function PostList({ posts, highlightWord }: PostListProps) {
   
   if (!posts || posts.length === 0) {
     return (
-      <div className="flex items-center justify-center h-96 text-muted-foreground">
+      <div className="flex items-center justify-center h-full text-muted-foreground">
         No posts to display.
       </div>
     );
   }
 
   return (
-    <ScrollArea className="h-[43rem]">
-        <div className="space-y-4 pr-6">
+    <ScrollArea className="h-full">
+        <div className="space-y-4 p-6">
         {sortedPosts.map((post) => {
             const isDimmed = highlightWord && 
               !(post.title.toLowerCase().includes(highlightWord.toLowerCase()) || 

@@ -27,11 +27,13 @@ export function WordChart({ data, onWordClick, selectedWord }: WordChartProps) {
         )
     }
 
+  const sortedData = [...data].sort((a, b) => b.count - a.count);
+
   return (
-    <ChartContainer config={chartConfig} className="w-full h-[43rem]">
+    <ChartContainer config={chartConfig} className="w-full h-full">
       <BarChart 
         accessibilityLayer 
-        data={data} 
+        data={sortedData} 
         layout="vertical"
         margin={{ top: 5, right: 10, left: 10, bottom: 5 }}
       >
@@ -61,9 +63,11 @@ export function WordChart({ data, onWordClick, selectedWord }: WordChartProps) {
                 dataKey="word" 
                 position="insideLeft" 
                 offset={8} 
-                className="fill-primary-foreground text-sm pointer-events-none"
+                className="fill-primary-foreground text-sm"
+                cursor="pointer"
+                onClick={(d: any) => onWordClick(d.value)}
             />
-            {data.map((entry) => (
+            {sortedData.map((entry) => (
                 <Cell 
                     key={`cell-${entry.word}`} 
                     fill={entry.word === selectedWord ? 'hsl(var(--accent))' : 'hsl(var(--primary))'}
