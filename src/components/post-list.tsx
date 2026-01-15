@@ -39,8 +39,8 @@ export function PostList({ posts, highlightWord }: PostListProps) {
   }
 
   return (
-    <ScrollArea className="h-full">
-        <div className="space-y-4 pr-1">
+    <ScrollArea className="h-full pr-4">
+        <div className="space-y-4">
         {sortedPosts.map((post) => {
             const isDimmed = highlightWord && 
               !(post.title.toLowerCase().includes(highlightWord.toLowerCase()) || 
@@ -49,13 +49,13 @@ export function PostList({ posts, highlightWord }: PostListProps) {
             return (
                 <Card key={post.id} className={cn("transition-opacity", isDimmed && "opacity-40")}>
                   <CardHeader className="p-4 pb-2">
-                      <CardTitle className="text-base leading-snug whitespace-normal">{post.title}</CardTitle>
+                      <CardTitle className="text-base whitespace-normal">{post.title}</CardTitle>
                       <CardDescription className="text-xs pt-1">
                           {formatDistanceToNow(new Date(post.updated), { addSuffix: true })}
                       </CardDescription>
                   </CardHeader>
                   <CardContent className="p-4 pt-0 pb-2">
-                      <p className="text-sm text-muted-foreground line-clamp-2">
+                      <p className="text-sm text-muted-foreground">
                           {post.content}
                       </p>
                   </CardContent>
