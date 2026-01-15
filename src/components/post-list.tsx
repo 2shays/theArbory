@@ -40,7 +40,7 @@ export function PostList({ posts, highlightWord }: PostListProps) {
 
   return (
     <ScrollArea className="h-full">
-        <div className="space-y-4 p-6">
+        <div className="space-y-4 pr-1">
         {sortedPosts.map((post) => {
             const isDimmed = highlightWord && 
               !(post.title.toLowerCase().includes(highlightWord.toLowerCase()) || 

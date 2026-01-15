@@ -43,7 +43,7 @@ export function RedditTrendsDashboard({ initialData, posts }: RedditTrendsDashbo
                     </div>
                     <CardDescription>Latest posts from the RSS feed. Click a word on the right to highlight posts.</CardDescription>
                 </CardHeader>
-                <CardContent className="h-[43rem] p-0">
+                <CardContent className="h-[43rem] p-6 pt-0">
                     <PostList posts={posts} highlightWord={selectedWord} />
                 </CardContent>
             </Card>
