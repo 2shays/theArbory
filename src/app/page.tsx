@@ -3,12 +3,10 @@
 import { useEffect, useState } from 'react';
 import { getWordFrequency, getPosts } from "@/lib/data";
 import { RedditTrendsDashboard } from "@/components/dashboard";
-import { useSubreddit } from '@/contexts/subreddit-context';
 import type { Post, WordCount } from '@/lib/types';
 import { Skeleton } from '@/components/ui/skeleton';
 
 export default function Home() {
-  const { selectedSubreddits } = useSubreddit();
   const [loading, setLoading] = useState(true);
   const [wordData, setWordData] = useState<WordCount[]>([]);
   const [posts, setPosts] = useState<Post[]>([]);
@@ -16,7 +14,7 @@ export default function Home() {
   useEffect(() => {
     async function fetchData() {
       setLoading(true);
-      const subredditsToFetch = selectedSubreddits.length > 0 ? selectedSubreddits.map(s => s.name) : ['sustainability'];
+      const subredditsToFetch = ['sustainability'];
       
       const [wordResults, postResults] = await Promise.all([
         getWordFrequency(subredditsToFetch),
@@ -28,7 +26,7 @@ export default function Home() {
       setLoading(false);
     }
     fetchData();
-  }, [selectedSubreddits]);
+  }, []);
 
   if (loading) {
     return (

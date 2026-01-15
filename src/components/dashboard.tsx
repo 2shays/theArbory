@@ -7,7 +7,6 @@ import { WordTable } from './word-table';
 import { PostList } from './post-list';
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
 import { Leaf, Rss, BarChart, List } from 'lucide-react';
-import { useSubreddit } from '@/contexts/subreddit-context';
 
 interface RedditTrendsDashboardProps {
   initialData: WordCount[];
@@ -16,16 +15,13 @@ interface RedditTrendsDashboardProps {
 
 export function RedditTrendsDashboard({ initialData, posts }: RedditTrendsDashboardProps) {
   const [selectedWord, setSelectedWord] = useState<string | null>(null);
-  const { selectedSubreddits } = useSubreddit();
   const topWords = initialData.slice(0, 20);
 
   const handleWordClick = (word: string) => {
     setSelectedWord((prevWord) => (prevWord === word ? null : word));
   };
   
-  const subredditDisplayName = selectedSubreddits.length > 0
-    ? selectedSubreddits.map(s => `r/${s.name}`).join(', ')
-    : 'r/sustainability';
+  const subredditDisplayName = 'r/sustainability';
 
   return (
     <div className="flex flex-col gap-8">
