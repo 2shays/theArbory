@@ -27,13 +27,11 @@ export function WordChart({ data, onWordClick, selectedWord }: WordChartProps) {
         )
     }
 
-  const reversedData = [...data].reverse();
-
   return (
     <ChartContainer config={chartConfig} className="w-full h-[43rem]">
       <BarChart 
         accessibilityLayer 
-        data={reversedData} 
+        data={data} 
         layout="vertical"
         margin={{ top: 5, right: 10, left: 10, bottom: 5 }}
       >
@@ -63,9 +61,9 @@ export function WordChart({ data, onWordClick, selectedWord }: WordChartProps) {
                 dataKey="word" 
                 position="insideLeft" 
                 offset={8} 
-                className="fill-primary-foreground text-sm"
+                className="fill-primary-foreground text-sm pointer-events-none"
             />
-            {reversedData.map((entry) => (
+            {data.map((entry) => (
                 <Cell 
                     key={`cell-${entry.word}`} 
                     fill={entry.word === selectedWord ? 'hsl(var(--accent))' : 'hsl(var(--primary))'}
