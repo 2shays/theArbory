@@ -217,7 +217,7 @@ export async function getTopicAnalysis(posts: Post[]): Promise<TopicAnalysisData
     const authors = new Set(posts.map(p => p.author.toLowerCase()));
 
     comments.forEach(comment => {
-        const text = cleanText(`${comment.title} ${comment.content}`, authors);
+        const text = cleanText(comment.content, authors);
         const bigrams = generateNgrams(text, 2);
         const trigrams = generateNgrams(text, 3);
         allNgrams.push(...bigrams, ...trigrams);
@@ -240,7 +240,7 @@ export async function getTopicAnalysis(posts: Post[]): Promise<TopicAnalysisData
         let commentsWithTopic = 0;
 
         for (const comment of comments) {
-            const commentText = cleanText(`${comment.title} ${comment.content}`, new Set([comment.author.toLowerCase()]));
+            const commentText = cleanText(comment.content, new Set([comment.author.toLowerCase()]));
             if (commentText.toLowerCase().includes(topic.toLowerCase())) {
                 commentsWithTopic++;
             }
@@ -252,7 +252,6 @@ export async function getTopicAnalysis(posts: Post[]): Promise<TopicAnalysisData
             analysis.push({
                 topic,
                 percentageOfComments: parseFloat(percentageOfComments.toFixed(2)),
-                avgCommentDepth: 0 // Not available from RSS
             });
         }
     }

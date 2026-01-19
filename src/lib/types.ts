@@ -22,5 +22,4 @@ export type Subreddit = {
 export type TopicAnalysisData = {
   topic: string;
   percentageOfComments: number;
-  avgCommentDepth: number; // Not available from RSS data, will be 0
 };
