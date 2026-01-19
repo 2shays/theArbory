@@ -217,10 +217,9 @@ export async function getTopicAnalysis(posts: Post[]): Promise<TopicAnalysisData
 
     comments.forEach(comment => {
         const text = cleanText(`${comment.title} ${comment.content}`, authors);
-        const unigrams = generateNgrams(text, 1);
         const bigrams = generateNgrams(text, 2);
         const trigrams = generateNgrams(text, 3);
-        allNgrams.push(...unigrams, ...bigrams, ...trigrams);
+        allNgrams.push(...bigrams, ...trigrams);
     });
 
     const ngramCounts: Record<string, number> = {};
@@ -239,13 +238,11 @@ export async function getTopicAnalysis(posts: Post[]): Promise<TopicAnalysisData
     
     for (const topic of topTopics) {
         let commentsWithTopic = 0;
-        const commenters = new Set<string>();
 
         for (const comment of comments) {
             const commentText = cleanText(`${comment.title} ${comment.content}`, new Set([comment.author.toLowerCase()]));
             if (commentText.toLowerCase().includes(topic.toLowerCase())) {
                 commentsWithTopic++;
-                commenters.add(comment.author);
             }
         }
 
@@ -255,7 +252,6 @@ export async function getTopicAnalysis(posts: Post[]): Promise<TopicAnalysisData
             analysis.push({
                 topic,
                 percentageOfComments: parseFloat(percentageOfComments.toFixed(2)),
-                uniqueCommenters: commenters.size,
                 avgCommentDepth: 0 // Not available from RSS
             });
         }

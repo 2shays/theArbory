@@ -64,10 +64,6 @@ export function TopicAnalysisChart({ data }: TopicAnalysisChartProps) {
                       <span>{data.percentageOfComments}%</span>
                     </div>
                     <div className="flex justify-between">
-                      <span className="text-muted-foreground">Unique Commenters:</span>
-                      <span>{data.uniqueCommenters}</span>
-                    </div>
-                    <div className="flex justify-between">
                       <span className="text-muted-foreground">Avg. Depth:</span>
                       <span className="text-muted-foreground/70">Not Available</span>
                     </div>
