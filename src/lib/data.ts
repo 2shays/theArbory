@@ -126,7 +126,7 @@ function parsePosts(xmlText: string, subreddit: string, type: 'post' | 'comment'
 
     const posts: Post[] = entries.map(entry => {
         const id = entry.match(/<id>([\s\S]*?)<\/id>/)?.[1] || '';
-        const title = entry.match(/<title>([\s\S]*?)<\/title>/)?.[1] || '';
+        let title = entry.match(/<title>([\s\S]*?)<\/title>/)?.[1] || '';
         const link = entry.match(/<link href="([^"]*)"/)?.[1] || '';
         const authorWithPrefix = entry.match(/<author><name>([\s\S]*?)<\/name><\/author>/)?.[1] || 'N/A';
         const author = authorWithPrefix.replace('/u/', '');
@@ -152,6 +152,15 @@ function parsePosts(xmlText: string, subreddit: string, type: 'post' | 'comment'
             .replace(/\[link\]/g, '')
             .replace(/\[comments\]/g, '')
             .trim();
+        
+        // Clean the author from the title if it exists
+        if (authorWithPrefix !== 'N/A') {
+            const prefixToRemove = `${authorWithPrefix} on `;
+            if (title.startsWith(prefixToRemove)) {
+                title = title.substring(prefixToRemove.length);
+            }
+        }
+
 
         return { id, title: decodeHtmlEntities(title), link, author, updated, content, subreddit, type };
     });
