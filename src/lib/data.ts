@@ -55,23 +55,23 @@ async function fetchUrl(url: string): Promise<string> {
 
 async function processFeeds<T>(
     subreddits: string[],
-    parser: (xmlText: string, subreddit: string) => T[]
+    parser: (xmlText: string, subreddit: string, type: 'post' | 'comment') => T[]
 ): Promise<T[]> {
     const urlsToFetch = subreddits.flatMap(sub => [
-        { url: `https://www.reddit.com/r/${sub}/.rss`, subreddit: sub },
-        { url: `https://www.reddit.com/r/${sub}/comments/.rss`, subreddit: sub }
+        { url: `https://www.reddit.com/r/${sub}/.rss`, subreddit: sub, type: 'post' as const },
+        { url: `https://www.reddit.com/r/${sub}/comments/.rss`, subreddit: sub, type: 'comment' as const }
     ]);
     
-    const feedPromises = urlsToFetch.map(async ({ url, subreddit }) => {
+    const feedPromises = urlsToFetch.map(async ({ url, subreddit, type }) => {
         const xmlText = await fetchUrl(url);
-        return { xmlText, subreddit };
+        return { xmlText, subreddit, type };
     });
 
     const feedResults = await Promise.all(feedPromises);
 
-    const results = feedResults.flatMap(({ xmlText, subreddit }) => {
+    const results = feedResults.flatMap(({ xmlText, subreddit, type }) => {
         if (xmlText) {
-            return parser(xmlText, subreddit);
+            return parser(xmlText, subreddit, type);
         }
         return [];
     });
@@ -120,7 +120,7 @@ function parseWordFrequency(xmlText: string): WordCount[] {
     return words.map(word => ({ word, count: 1 }));
 }
 
-function parsePosts(xmlText: string, subreddit: string): Post[] {
+function parsePosts(xmlText: string, subreddit: string, type: 'post' | 'comment'): Post[] {
     const entryRegex = /<entry>([\s\S]*?)<\/entry>/g;
     const entries = [...xmlText.matchAll(entryRegex)].map(match => match[1]);
 
@@ -153,7 +153,7 @@ function parsePosts(xmlText: string, subreddit: string): Post[] {
             .replace(/\[comments\]/g, '')
             .trim();
 
-        return { id, title: decodeHtmlEntities(title), link, author, updated, content, subreddit };
+        return { id, title: decodeHtmlEntities(title), link, author, updated, content, subreddit, type };
     });
 
     return posts;
@@ -161,7 +161,7 @@ function parsePosts(xmlText: string, subreddit: string): Post[] {
 
 export async function getWordFrequency(subreddits: string[]): Promise<WordCount[]> {
     try {
-        const allWords = await processFeeds(subreddits, parseWordFrequency);
+        const allWords = await processFeeds(subreddits, (xmlText, _subreddit, _type) => parseWordFrequency(xmlText));
         
         const wordCounts: Record<string, number> = {};
         for (const word of allWords.map(w => w.word)) {

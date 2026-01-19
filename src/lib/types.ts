@@ -11,6 +11,7 @@ export type Post = {
   updated: string;
   content: string;
   subreddit?: string;
+  type: 'post' | 'comment';
 };
 
 export type Subreddit = {
