@@ -23,6 +23,10 @@ export function RedditTrendsDashboard({ initialData, posts, subreddits, topicDat
   const handleWordClick = (word: string) => {
     setSelectedWord((prevWord) => (prevWord === word ? null : word));
   };
+  
+  const numPosts = posts.filter(p => p.type === 'post').length;
+  const numComments = posts.filter(p => p.type === 'comment').length;
+  const numSubreddits = subreddits.length;
 
   return (
     <div className="flex flex-col gap-8">
@@ -44,6 +48,9 @@ export function RedditTrendsDashboard({ initialData, posts, subreddits, topicDat
                   <CardTitle>Recent Posts & Comments</CardTitle>
               </div>
               <CardDescription>Latest posts and comments from the feeds. Click a word on the right to highlight.</CardDescription>
+              <p className="text-sm text-muted-foreground">
+                Analyzing {numPosts} posts and {numComments} comments from {numSubreddits} subreddit{numSubreddits !== 1 ? 's' : ''}.
+              </p>
             </div>
             <div className="h-[43rem]">
                 <PostList posts={posts} highlightWord={selectedWord} />
