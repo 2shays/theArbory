@@ -153,13 +153,9 @@ function parsePosts(xmlText: string, subreddit: string, type: 'post' | 'comment'
             .replace(/\[comments\]/g, '')
             .trim();
         
-        // Clean the author from the title if it exists
-        if (authorWithPrefix !== 'N/A') {
-            const prefixToRemove = `${authorWithPrefix} on `;
-            if (title.startsWith(prefixToRemove)) {
-                title = title.substring(prefixToRemove.length);
-            }
-        }
+        // Clean the author from the title if it exists.
+        // This handles both "/u/user on" and "u/user on" patterns.
+        title = title.replace(/^\/?u\/[^\s]+\s+on\s+/i, '');
 
 
         return { id, title: decodeHtmlEntities(title), link, author, updated, content, subreddit, type };
