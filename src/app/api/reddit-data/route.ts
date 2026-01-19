@@ -1,5 +1,5 @@
 import { NextResponse } from 'next/server';
-import { getWordFrequency, getPosts } from '@/lib/data';
+import { getWordFrequency, getPosts, getTopicAnalysis } from '@/lib/data';
 
 export async function POST(request: Request) {
   try {
@@ -12,12 +12,17 @@ export async function POST(request: Request) {
       );
     }
 
-    const [wordData, posts] = await Promise.all([
-      getWordFrequency(subreddits),
-      getPosts(subreddits),
+    // 1. Fetch posts and comments once
+    const posts = await getPosts(subreddits);
+
+    // 2. Process the fetched data for different analyses
+    const [wordData, topicData] = await Promise.all([
+      getWordFrequency(posts),
+      getTopicAnalysis(posts)
     ]);
 
-    return NextResponse.json({ wordData, posts });
+    // 3. Return all data
+    return NextResponse.json({ wordData, posts, topicData });
   } catch (error) {
     console.error('API Error:', error);
     return NextResponse.json(

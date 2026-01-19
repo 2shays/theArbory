@@ -1,5 +1,5 @@
 
-import { type WordCount, type Post } from './types';
+import { type WordCount, type Post, type TopicAnalysisData } from './types';
 
 // A simple list of common English stop words.
 const STOP_WORDS = new Set([
@@ -79,47 +79,6 @@ async function processFeeds<T>(
     return results;
 }
 
-function parseWordFrequency(xmlText: string): WordCount[] {
-     const titleRegex = /<title>([\s\S]*?)<\/title>/g;
-    const contentRegex = /<content type="html">([\s\S]*?)<\/content>/g;
-    const authorRegex = /<author>[\s\S]*?<name>([\s\S]*?)<\/name>[\s\S]*?<\/author>/g;
-
-    let titles = [...xmlText.matchAll(titleRegex)].map(match => match[1]);
-    titles = titles.slice(1);
-    
-    const contents = [...xmlText.matchAll(contentRegex)].map(match => match[1]);
-    const authors = [...xmlText.matchAll(authorRegex)].map(match => match[1].replace('/u/', '').trim());
-    const authorStopWords = new Set(authors);
-
-
-    const allText = [...titles, ...contents].join(' ');
-
-    const decodedText = decodeHtmlEntities(allText);
-    let plainText = stripHtml(decodedText);
-
-    // Clean out reddit-specific boilerplate from the text before counting words.
-    plainText = plainText.replace(/submitted by\s+(\/u\/)?[\w-]+/gi, '');
-    plainText = plainText.replace(/https?:\/\/www\.reddit\.com\/user\/[\w-]+/gi, '');
-    plainText = plainText.replace(/\[link\]/g, '').replace(/\[comments\]/g, '');
-    
-    // Also remove author names specifically
-    authors.forEach(author => {
-        if (author && author !== 'N/A') {
-            const authorRegex = new RegExp(`\\b${author.trim()}\\b`, 'gi');
-            plainText = plainText.replace(authorRegex, '');
-        }
-    });
-
-
-    const words = plainText
-        .toLowerCase()
-        .replace(/[^\w\s']/g, ' ') 
-        .split(/\s+/) 
-        .filter(word => word.length > 2 && !STOP_WORDS.has(word) && !authorStopWords.has(word) && isNaN(parseInt(word)));
-    
-    return words.map(word => ({ word, count: 1 }));
-}
-
 function parsePosts(xmlText: string, subreddit: string, type: 'post' | 'comment'): Post[] {
     const entryRegex = /<entry>([\s\S]*?)<\/entry>/g;
     const entries = [...xmlText.matchAll(entryRegex)].map(match => match[1]);
@@ -154,7 +113,6 @@ function parsePosts(xmlText: string, subreddit: string, type: 'post' | 'comment'
             .trim();
         
         // Clean the author from the title if it exists.
-        // This handles both "/u/user on" and "u/user on" patterns.
         title = title.replace(/^\/?u\/[^\s]+\s+on\s+/i, '');
 
 
@@ -164,14 +122,44 @@ function parsePosts(xmlText: string, subreddit: string, type: 'post' | 'comment'
     return posts;
 }
 
-export async function getWordFrequency(subreddits: string[]): Promise<WordCount[]> {
+function cleanText(text: string, authors: Set<string>): string {
+    let cleanedText = decodeHtmlEntities(text);
+    cleanedText = stripHtml(cleanedText);
+
+    // Clean out reddit-specific boilerplate from the text before counting words.
+    cleanedText = cleanedText.replace(/submitted by\s+(\/u\/)?[\w-]+/gi, '');
+    cleanedText = cleanedText.replace(/https?:\/\/www\.reddit\.com\/user\/[\w-]+/gi, '');
+    cleanedText = cleanedText.replace(/\[link\]/g, '').replace(/\[comments\]/g, '');
+    
+    // Also remove author names specifically
+    authors.forEach(author => {
+        if (author && author !== 'N/A') {
+            const authorRegex = new RegExp(`\\b${author.trim()}\\b`, 'gi');
+            cleanedText = cleanedText.replace(authorRegex, '');
+        }
+    });
+
+    return cleanedText;
+}
+
+
+export async function getWordFrequency(posts: Post[]): Promise<WordCount[]> {
     try {
-        const allWords = await processFeeds(subreddits, (xmlText, _subreddit, _type) => parseWordFrequency(xmlText));
+        const allText = posts.map(p => `${p.title} ${p.content}`).join(' ');
+        const authors = new Set(posts.map(p => p.author.toLowerCase()));
+
+        const cleanedText = cleanText(allText, authors);
+        
+        const words = cleanedText
+            .toLowerCase()
+            .replace(/[^\w\s']/g, ' ') 
+            .split(/\s+/) 
+            .filter(word => word.length > 2 && !STOP_WORDS.has(word) && !authors.has(word) && isNaN(parseInt(word)));
         
         const wordCounts: Record<string, number> = {};
-        for (const word of allWords.map(w => w.word)) {
+        words.forEach(word => {
             wordCounts[word] = (wordCounts[word] || 0) + 1;
-        }
+        });
 
         const sortedWordCounts: WordCount[] = Object.entries(wordCounts)
             .map(([word, count]) => ({ word, count }))
@@ -180,7 +168,7 @@ export async function getWordFrequency(subreddits: string[]): Promise<WordCount[
         return sortedWordCounts;
 
     } catch (error) {
-        console.error("Error processing RSS feed for word frequency:", error);
+        console.error("Error processing posts for word frequency:", error);
         return [];
     }
 }
@@ -197,4 +185,81 @@ export async function getPosts(subreddits: string[]): Promise<Post[]> {
         console.error("Error processing RSS feed for posts:", error);
         return [];
     }
+}
+
+
+function generateNgrams(text: string, n: number): string[] {
+  const words = text
+    .toLowerCase()
+    .replace(/[^\w\s']/g, ' ')
+    .split(/\s+/)
+    .filter(word => word.length > 2 && !STOP_WORDS.has(word) && isNaN(parseInt(word)));
+
+  const ngrams: string[] = [];
+  for (let i = 0; i <= words.length - n; i++) {
+    const ngram = words.slice(i, i + n).join(' ');
+    // a quick filter to avoid n-grams made of just single letters after split
+    if (ngram.length > (n * 2 - 1)) {
+        ngrams.push(ngram);
+    }
+  }
+  return ngrams;
+}
+
+export async function getTopicAnalysis(posts: Post[]): Promise<TopicAnalysisData[]> {
+    const comments = posts.filter(p => p.type === 'comment');
+    if (comments.length === 0) {
+        return [];
+    }
+
+    const allNgrams: string[] = [];
+    const authors = new Set(posts.map(p => p.author.toLowerCase()));
+
+    comments.forEach(comment => {
+        const text = cleanText(`${comment.title} ${comment.content}`, authors);
+        const unigrams = generateNgrams(text, 1);
+        const bigrams = generateNgrams(text, 2);
+        const trigrams = generateNgrams(text, 3);
+        allNgrams.push(...unigrams, ...bigrams, ...trigrams);
+    });
+
+    const ngramCounts: Record<string, number> = {};
+    for (const ngram of allNgrams) {
+        ngramCounts[ngram] = (ngramCounts[ngram] || 0) + 1;
+    }
+    
+    const sortedNgrams = Object.entries(ngramCounts)
+        .filter(([, count]) => count > 1) // Only consider topics mentioned more than once
+        .sort(([, a], [, b]) => b - a)
+        .map(([topic]) => topic);
+    
+    const topTopics = sortedNgrams.slice(0, 10);
+    
+    const analysis: TopicAnalysisData[] = [];
+    
+    for (const topic of topTopics) {
+        let commentsWithTopic = 0;
+        const commenters = new Set<string>();
+
+        for (const comment of comments) {
+            const commentText = cleanText(`${comment.title} ${comment.content}`, new Set([comment.author.toLowerCase()]));
+            if (commentText.toLowerCase().includes(topic.toLowerCase())) {
+                commentsWithTopic++;
+                commenters.add(comment.author);
+            }
+        }
+
+        if (commentsWithTopic > 0) {
+            const percentageOfComments = (commentsWithTopic / comments.length) * 100;
+            
+            analysis.push({
+                topic,
+                percentageOfComments: parseFloat(percentageOfComments.toFixed(2)),
+                uniqueCommenters: commenters.size,
+                avgCommentDepth: 0 // Not available from RSS
+            });
+        }
+    }
+
+    return analysis.sort((a,b) => b.percentageOfComments - a.percentageOfComments);
 }

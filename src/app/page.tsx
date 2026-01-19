@@ -4,7 +4,7 @@ import Link from 'next/link';
 import { Settings } from 'lucide-react';
 import { useSubreddits } from '@/hooks/use-subreddits';
 import { RedditTrendsDashboard } from '@/components/dashboard';
-import type { Post, WordCount } from '@/lib/types';
+import type { Post, WordCount, TopicAnalysisData } from '@/lib/types';
 import { Button } from '@/components/ui/button';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import { Skeleton } from '@/components/ui/skeleton';
@@ -21,17 +21,15 @@ function DashboardSkeleton() {
             </div>
             <div className="grid grid-cols-1 lg:grid-cols-3 gap-8 items-start">
                 <div className="lg:col-span-2">
-                    <Card>
-                        <CardHeader>
-                           <Skeleton className="h-6 w-48" />
-                           <Skeleton className="h-4 w-80" />
-                        </CardHeader>
-                        <CardContent className="h-[43rem] p-6 space-y-4">
-                            <Skeleton className="h-32 w-full" />
-                            <Skeleton className="h-32 w-full" />
-                            <Skeleton className="h-32 w-full" />
-                        </CardContent>
-                    </Card>
+                    <div className="space-y-1.5 mb-4">
+                        <Skeleton className="h-6 w-56" />
+                        <Skeleton className="h-4 w-80" />
+                    </div>
+                    <div className="h-[43rem] p-6 space-y-4 rounded-md border">
+                        <Skeleton className="h-32 w-full" />
+                        <Skeleton className="h-32 w-full" />
+                        <Skeleton className="h-32 w-full" />
+                    </div>
                 </div>
                 <div className="lg:col-span-1">
                      <Card>
@@ -45,6 +43,24 @@ function DashboardSkeleton() {
                     </Card>
                 </div>
             </div>
+             <Card>
+                <CardHeader>
+                    <Skeleton className="h-6 w-56" />
+                    <Skeleton className="h-4 w-96" />
+                </CardHeader>
+                <CardContent className="h-96">
+                    <Skeleton className="h-full w-full" />
+                </CardContent>
+            </Card>
+            <Card>
+                <CardHeader>
+                   <Skeleton className="h-6 w-48" />
+                   <Skeleton className="h-4 w-64" />
+                </CardHeader>
+                <CardContent className="h-[20rem]">
+                    <Skeleton className="h-full w-full" />
+                </CardContent>
+            </Card>
         </div>
     );
 }
@@ -54,6 +70,7 @@ export default function Home() {
   const { subreddits, isLoaded } = useSubreddits();
   const [wordData, setWordData] = useState<WordCount[] | null>(null);
   const [posts, setPosts] = useState<Post[] | null>(null);
+  const [topicData, setTopicData] = useState<TopicAnalysisData[] | null>(null);
   const [isLoading, setIsLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
 
@@ -64,6 +81,7 @@ export default function Home() {
       setIsLoading(false);
       setWordData([]);
       setPosts([]);
+      setTopicData([]);
       return;
     }
 
@@ -72,6 +90,7 @@ export default function Home() {
       setError(null);
       setWordData(null);
       setPosts(null);
+      setTopicData(null);
       try {
         const response = await fetch('/api/reddit-data', {
           method: 'POST',
@@ -87,6 +106,7 @@ export default function Home() {
         const data = await response.json();
         setWordData(data.wordData);
         setPosts(data.posts);
+        setTopicData(data.topicData);
       } catch (e: any) {
         setError(e.message);
       } finally {
@@ -124,11 +144,12 @@ export default function Home() {
         </Card>
       )}
 
-      {isLoaded && !isLoading && !error && wordData && posts && (
+      {isLoaded && !isLoading && !error && wordData && posts && topicData && (
         <RedditTrendsDashboard 
           initialData={wordData}
           posts={posts}
           subreddits={subreddits} 
+          topicData={topicData}
         />
       )}
     </main>

@@ -1,20 +1,22 @@
 'use client';
 
 import { useState } from 'react';
-import type { WordCount, Post } from '@/lib/types';
+import type { WordCount, Post, TopicAnalysisData } from '@/lib/types';
 import { WordChart } from './word-chart';
 import { WordTable } from './word-table';
 import { PostList } from './post-list';
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
-import { Leaf, Rss, BarChart, List } from 'lucide-react';
+import { Leaf, Rss, BarChart, List, HelpCircle } from 'lucide-react';
+import { TopicAnalysisChart } from './topic-analysis-chart';
 
 interface RedditTrendsDashboardProps {
   initialData: WordCount[];
   posts: Post[];
   subreddits: string[];
+  topicData: TopicAnalysisData[];
 }
 
-export function RedditTrendsDashboard({ initialData, posts, subreddits }: RedditTrendsDashboardProps) {
+export function RedditTrendsDashboard({ initialData, posts, subreddits, topicData }: RedditTrendsDashboardProps) {
   const [selectedWord, setSelectedWord] = useState<string | null>(null);
   const topWords = initialData.slice(0, 20);
 
@@ -63,6 +65,19 @@ export function RedditTrendsDashboard({ initialData, posts, subreddits }: Reddit
           </Card>
         </div>
       </div>
+
+      <Card>
+        <CardHeader>
+            <div className="flex items-center gap-2">
+              <HelpCircle className="h-5 w-5" />
+              <CardTitle>Topic Analysis</CardTitle>
+            </div>
+            <CardDescription>Top 10 topics (unigrams, bigrams, and trigrams) ranked by mention frequency in comments.</CardDescription>
+        </CardHeader>
+        <CardContent>
+            <TopicAnalysisChart data={topicData} />
+        </CardContent>
+      </Card>
       
       <Card>
         <CardHeader>
