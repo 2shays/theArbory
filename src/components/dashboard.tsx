@@ -11,9 +11,10 @@ import { Leaf, Rss, BarChart, List } from 'lucide-react';
 interface RedditTrendsDashboardProps {
   initialData: WordCount[];
   posts: Post[];
+  subreddits: string[];
 }
 
-export function RedditTrendsDashboard({ initialData, posts }: RedditTrendsDashboardProps) {
+export function RedditTrendsDashboard({ initialData, posts, subreddits }: RedditTrendsDashboardProps) {
   const [selectedWord, setSelectedWord] = useState<string | null>(null);
   const topWords = initialData.slice(0, 20);
 
@@ -21,7 +22,7 @@ export function RedditTrendsDashboard({ initialData, posts }: RedditTrendsDashbo
     setSelectedWord((prevWord) => (prevWord === word ? null : word));
   };
   
-  const subredditDisplayName = 'r/sustainability';
+  const subredditDisplayName = subreddits.map(s => `r/${s}`).join(' and ');
 
   return (
     <div className="flex flex-col gap-8">

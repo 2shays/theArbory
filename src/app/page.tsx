@@ -3,7 +3,7 @@ import { RedditTrendsDashboard } from "@/components/dashboard";
 import type { Post, WordCount } from '@/lib/types';
 
 export default async function Home() {
-  const subredditsToFetch = ['sustainability'];
+  const subredditsToFetch = ['sustainability', 'Sustainable'];
   
   const [wordData, posts] = await Promise.all([
     getWordFrequency(subredditsToFetch),
@@ -12,7 +12,11 @@ export default async function Home() {
 
   return (
     <main className="container mx-auto p-4 md:p-8">
-      <RedditTrendsDashboard initialData={wordData} posts={posts} />
+      <RedditTrendsDashboard 
+        initialData={wordData} 
+        posts={posts}
+        subreddits={subredditsToFetch} 
+      />
     </main>
   );
 }
