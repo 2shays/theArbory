@@ -86,7 +86,12 @@ function parseWordFrequency(xmlText: string): WordCount[] {
     const allText = [...titles, ...contents].join(' ');
 
     const decodedText = decodeHtmlEntities(allText);
-    const plainText = stripHtml(decodedText);
+    let plainText = stripHtml(decodedText);
+
+    // Clean out reddit-specific boilerplate from the text before counting words.
+    plainText = plainText.replace(/submitted by\s+(\/u\/)?[\w-]+/gi, '');
+    plainText = plainText.replace(/https?:\/\/www\.reddit\.com\/user\/[\w-]+/gi, '');
+    plainText = plainText.replace(/\[link\]/g, '').replace(/\[comments\]/g, '');
 
     const words = plainText
         .toLowerCase()
@@ -105,13 +110,27 @@ function parsePosts(xmlText: string, subreddit: string): Post[] {
         const id = entry.match(/<id>([\s\S]*?)<\/id>/)?.[1] || '';
         const title = entry.match(/<title>([\s\S]*?)<\/title>/)?.[1] || '';
         const link = entry.match(/<link href="([^"]*)"/)?.[1] || '';
-        const author = entry.match(/<author><name>([\s\S]*?)<\/name><\/author>/)?.[1] || 'N/A';
+        const authorWithPrefix = entry.match(/<author><name>([\s\S]*?)<\/name><\/author>/)?.[1] || 'N/A';
+        const author = authorWithPrefix.replace('/u/', '');
         const updated = entry.match(/<updated>([\s\S]*?)<\/updated>/)?.[1] || '';
         
         const contentHtml = entry.match(/<content type="html">([\s\S]*?)<\/content>/)?.[1] || '';
         const decodedContent = decodeHtmlEntities(contentHtml);
-        const content = stripHtml(decodedContent)
-            .replace(/submitted by\s+(\/u\/)?[\w-]+/gi, '')
+        let content = stripHtml(decodedContent);
+
+        // Remove "submitted by /u/username" text which is often part of the content
+        content = content.replace(/submitted by\s+(\/u\/)?[\w-]+/gi, '');
+        // Remove direct links to user profiles that might be in the content
+        content = content.replace(/https?:\/\/www\.reddit\.com\/user\/[\w-]+/gi, '');
+        
+        // Remove the author's name if it appears alone
+        if (author !== 'N/A') {
+             const authorRegex = new RegExp(`\\b${author.trim()}\\b`, 'gi');
+             content = content.replace(authorRegex, '');
+        }
+
+        // Remove [link] and [comments] artifacts
+        content = content
             .replace(/\[link\]/g, '')
             .replace(/\[comments\]/g, '')
             .trim();
