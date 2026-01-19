@@ -41,7 +41,7 @@ export function PostList({ posts, highlightWord }: PostListProps) {
 
   return (
     <ScrollArea className="h-full">
-        <div className="space-y-4 pr-6">
+        <div className="space-y-4">
         {sortedPosts.map((post) => {
             const isDimmed = highlightWord && 
               !(post.title.toLowerCase().includes(highlightWord.toLowerCase()) || 
@@ -67,6 +67,7 @@ export function PostList({ posts, highlightWord }: PostListProps) {
                           </a>
                       </Button>
                       <div className="flex items-center gap-2">
+                        {post.type === 'post' && <Badge variant="default">Post</Badge>}
                         {post.type === 'comment' && <Badge variant="outline">Comment</Badge>}
                         {post.subreddit && <Badge variant="secondary">r/{post.subreddit}</Badge>}
                       </div>

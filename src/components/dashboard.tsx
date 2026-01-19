@@ -21,8 +21,6 @@ export function RedditTrendsDashboard({ initialData, posts, subreddits }: Reddit
   const handleWordClick = (word: string) => {
     setSelectedWord((prevWord) => (prevWord === word ? null : word));
   };
-  
-  const subredditDisplayName = subreddits.map(s => `r/${s}`).join(' and ');
 
   return (
     <div className="flex flex-col gap-8">
@@ -32,7 +30,7 @@ export function RedditTrendsDashboard({ initialData, posts, subreddits }: Reddit
             <h1 className="text-4xl md:text-5xl font-bold font-headline tracking-tight">Reddit Trends</h1>
         </div>
         <p className="text-lg text-muted-foreground max-w-3xl">
-          Analyzing the top ~25 'hot' posts from {subredditDisplayName}. Reddit defines 'hot' posts as those with significant recent upvote counts and discussion activity.
+          Analyzing the top ~25 'hot' posts and comments from the selected subreddits. Reddit defines 'hot' as items with significant recent upvote counts and discussion activity.
         </p>
       </header>
       
@@ -42,9 +40,9 @@ export function RedditTrendsDashboard({ initialData, posts, subreddits }: Reddit
                 <CardHeader>
                     <div className="flex items-center gap-2">
                         <Rss className="h-5 w-5" />
-                        <CardTitle>Recent Posts</CardTitle>
+                        <CardTitle>Recent Posts & Comments</CardTitle>
                     </div>
-                    <CardDescription>Latest posts from the RSS feed. Click a word on the right to highlight posts.</CardDescription>
+                    <CardDescription>Latest posts and comments from the feeds. Click a word on the right to highlight.</CardDescription>
                 </CardHeader>
                 <CardContent className="h-[43rem] p-6">
                     <PostList posts={posts} highlightWord={selectedWord} />
