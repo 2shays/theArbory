@@ -111,7 +111,7 @@ function parsePosts(xmlText: string, subreddit: string): Post[] {
         const contentHtml = entry.match(/<content type="html">([\s\S]*?)<\/content>/)?.[1] || '';
         const decodedContent = decodeHtmlEntities(contentHtml);
         const content = stripHtml(decodedContent)
-            .replace(/submitted by\s*\/u\/[\w-]+/g, '')
+            .replace(/submitted by\s+(\/u\/)?[\w-]+/gi, '')
             .replace(/\[link\]/g, '')
             .replace(/\[comments\]/g, '')
             .trim();
@@ -156,5 +156,3 @@ export async function getPosts(subreddits: string[]): Promise<Post[]> {
         return [];
     }
 }
-
-    
