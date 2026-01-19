@@ -44,10 +44,10 @@ function stripHtml(text: string): string {
     return text.replace(/<[^>]*>/g, '');
 }
 
-async function getRssFeed(subreddit: string): Promise<string> {
-    const response = await fetch(`https://www.reddit.com/r/${subreddit}/.rss`, { next: { revalidate: 3600 } }); // Revalidate every hour
+async function fetchUrl(url: string): Promise<string> {
+    const response = await fetch(url, { next: { revalidate: 3600 } }); // Revalidate every hour
     if (!response.ok) {
-        console.error(`Failed to fetch RSS feed for r/${subreddit}: ${response.statusText}`);
+        console.error(`Failed to fetch RSS feed from ${url}: ${response.statusText}`);
         return ''; // Return empty string on error to not break Promise.all
     }
     return response.text();
@@ -57,12 +57,21 @@ async function processFeeds<T>(
     subreddits: string[],
     parser: (xmlText: string, subreddit: string) => T[]
 ): Promise<T[]> {
-    const feedPromises = subreddits.map(sub => getRssFeed(sub));
-    const xmlFeeds = await Promise.all(feedPromises);
+    const urlsToFetch = subreddits.flatMap(sub => [
+        { url: `https://www.reddit.com/r/${sub}/.rss`, subreddit: sub },
+        { url: `https://www.reddit.com/r/${sub}/comments/.rss`, subreddit: sub }
+    ]);
+    
+    const feedPromises = urlsToFetch.map(async ({ url, subreddit }) => {
+        const xmlText = await fetchUrl(url);
+        return { xmlText, subreddit };
+    });
 
-    const results = xmlFeeds.flatMap((xmlText, index) => {
+    const feedResults = await Promise.all(feedPromises);
+
+    const results = feedResults.flatMap(({ xmlText, subreddit }) => {
         if (xmlText) {
-            return parser(xmlText, subreddits[index]);
+            return parser(xmlText, subreddit);
         }
         return [];
     });
@@ -92,6 +101,15 @@ function parseWordFrequency(xmlText: string): WordCount[] {
     plainText = plainText.replace(/submitted by\s+(\/u\/)?[\w-]+/gi, '');
     plainText = plainText.replace(/https?:\/\/www\.reddit\.com\/user\/[\w-]+/gi, '');
     plainText = plainText.replace(/\[link\]/g, '').replace(/\[comments\]/g, '');
+    
+    // Also remove author names specifically
+    authors.forEach(author => {
+        if (author && author !== 'N/A') {
+            const authorRegex = new RegExp(`\\b${author.trim()}\\b`, 'gi');
+            plainText = plainText.replace(authorRegex, '');
+        }
+    });
+
 
     const words = plainText
         .toLowerCase()
@@ -119,7 +137,7 @@ function parsePosts(xmlText: string, subreddit: string): Post[] {
         let content = stripHtml(decodedContent);
 
         // Remove "submitted by /u/username" text which is often part of the content
-        content = content.replace(/submitted by\s+(\/u\/)?[\w-]+/gi, '');
+        content = content.replace(/submitted by\s*(\/u\/)?[\w-]+\s*/gi, '');
         // Remove direct links to user profiles that might be in the content
         content = content.replace(/https?:\/\/www\.reddit\.com\/user\/[\w-]+/gi, '');
         
