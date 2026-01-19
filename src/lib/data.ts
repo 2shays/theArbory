@@ -113,7 +113,8 @@ function parsePosts(xmlText: string, subreddit: string, type: 'post' | 'comment'
             .trim();
         
         // Clean the author from the title if it exists.
-        title = title.replace(/^\/?u\/[^\s]+\s+on\s+/i, '');
+        const authorInTitleRegex = new RegExp(`^/?u/${author}\\s+on\\s+`, 'i');
+        title = title.replace(authorInTitleRegex, '');
 
 
         return { id, title: decodeHtmlEntities(title), link, author, updated, content, subreddit, type };
@@ -228,7 +229,6 @@ export async function getTopicAnalysis(posts: Post[]): Promise<TopicAnalysisData
     }
     
     const sortedNgrams = Object.entries(ngramCounts)
-        .filter(([, count]) => count > 1) // Only consider topics mentioned more than once
         .sort(([, a], [, b]) => b - a)
         .map(([topic]) => topic);
     
