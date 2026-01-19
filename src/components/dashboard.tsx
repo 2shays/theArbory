@@ -34,50 +34,47 @@ export function RedditTrendsDashboard({ initialData, posts, subreddits }: Reddit
         </p>
       </header>
       
-      <div className="grid grid-cols-1 lg:grid-cols-3 gap-8 items-start">
-        <div className="lg:col-span-2">
-            <Card>
-                <CardHeader>
-                    <div className="flex items-center gap-2">
-                        <Rss className="h-5 w-5" />
-                        <CardTitle>Recent Posts & Comments</CardTitle>
-                    </div>
-                    <CardDescription>Latest posts and comments from the feeds. Click a word on the right to highlight.</CardDescription>
-                </CardHeader>
-                <CardContent className="h-[43rem] p-6">
-                    <PostList posts={posts} highlightWord={selectedWord} />
-                </CardContent>
-            </Card>
-        </div>
+      <Card>
+          <CardHeader>
+              <div className="flex items-center gap-2">
+                  <Rss className="h-5 w-5" />
+                  <CardTitle>Recent Posts & Comments</CardTitle>
+              </div>
+              <CardDescription>Latest posts and comments from the feeds. Click a word on the right to highlight.</CardDescription>
+          </CardHeader>
+          <CardContent>
+              <PostList posts={posts} highlightWord={selectedWord} />
+          </CardContent>
+      </Card>
 
-        <div className="lg:col-span-1">
-            <Card>
-                <CardHeader>
-                    <div className="flex items-center gap-2">
-                        <BarChart className="h-5 w-5" />
-                        <CardTitle>Most Frequent Words</CardTitle>
-                    </div>
-                    <CardDescription>Top 20 words. Click one to highlight relevant posts.</CardDescription>
-                </CardHeader>
-                <CardContent className="h-[43rem]">
-                    <WordChart data={topWords} onWordClick={handleWordClick} selectedWord={selectedWord} />
-                </CardContent>
-            </Card>
-        </div>
+      <div className="grid grid-cols-1 lg:grid-cols-2 gap-8">
+          <Card>
+              <CardHeader>
+                  <div className="flex items-center gap-2">
+                      <BarChart className="h-5 w-5" />
+                      <CardTitle>Most Frequent Words</CardTitle>
+                  </div>
+                  <CardDescription>Top 20 words. Click one to highlight relevant posts.</CardDescription>
+              </CardHeader>
+              <CardContent className="h-[30rem]">
+                  <WordChart data={topWords} onWordClick={handleWordClick} selectedWord={selectedWord} />
+              </CardContent>
+          </Card>
+
+          <Card>
+            <CardHeader>
+                <div className="flex items-center gap-2">
+                  <List className="h-5 w-5" />
+                  <CardTitle>Full Word Count Data</CardTitle>
+                </div>
+                <CardDescription>A complete list of all unique words and their counts.</CardDescription>
+            </CardHeader>
+            <CardContent>
+                <WordTable data={initialData} />
+            </CardContent>
+          </Card>
       </div>
 
-      <Card>
-        <CardHeader>
-            <div className="flex items-center gap-2">
-              <List className="h-5 w-5" />
-              <CardTitle>Full Word Count Data</CardTitle>
-            </div>
-            <CardDescription>A complete list of all unique words and their counts.</CardDescription>
-        </CardHeader>
-        <CardContent>
-            <WordTable data={initialData} />
-        </CardContent>
-      </Card>
     </div>
   );
 }
