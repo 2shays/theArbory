@@ -213,48 +213,45 @@ export async function getTopicAnalysis(posts: Post[]): Promise<TopicAnalysisData
         return [];
     }
 
-    const allNgrams: string[] = [];
     const authors = new Set(posts.map(p => p.author.toLowerCase()));
+    
+    // Map from a topic (n-gram) to a Set of comment IDs where it appears.
+    const topicToCommentIds = new Map<string, Set<string>>();
 
     comments.forEach(comment => {
+        if (!comment.id) return; // Ensure comment has an ID
+        
         const text = cleanText(comment.content, authors);
-        const bigrams = generateNgrams(text, 2);
-        const trigrams = generateNgrams(text, 3);
-        allNgrams.push(...bigrams, ...trigrams);
+        const ngrams = [...generateNgrams(text, 2), ...generateNgrams(text, 3)];
+        
+        // Use a Set to only count each topic once per comment
+        const uniqueNgramsInComment = new Set(ngrams);
+
+        uniqueNgramsInComment.forEach(ngram => {
+            if (!topicToCommentIds.has(ngram)) {
+                topicToCommentIds.set(ngram, new Set());
+            }
+            topicToCommentIds.get(ngram)!.add(comment.id);
+        });
     });
 
-    const ngramCounts: Record<string, number> = {};
-    for (const ngram of allNgrams) {
-        ngramCounts[ngram] = (ngramCounts[ngram] || 0) + 1;
-    }
-    
-    const sortedNgrams = Object.entries(ngramCounts)
-        .sort(([, a], [, b]) => b - a)
-        .map(([topic]) => topic);
-    
-    const topTopics = sortedNgrams.slice(0, 10);
-    
-    const analysis: TopicAnalysisData[] = [];
-    
-    for (const topic of topTopics) {
-        let commentsWithTopic = 0;
+    // Convert the map to an array and calculate counts.
+    const topicCounts = Array.from(topicToCommentIds.entries()).map(([topic, commentIds]) => ({
+        topic,
+        count: commentIds.size,
+    }));
 
-        for (const comment of comments) {
-            const commentText = cleanText(comment.content, new Set([comment.author.toLowerCase()]));
-            if (commentText.toLowerCase().includes(topic.toLowerCase())) {
-                commentsWithTopic++;
-            }
-        }
+    // Sort by the number of comments the topic appears in.
+    const sortedTopicCounts = topicCounts.sort((a, b) => b.count - a.count);
 
-        if (commentsWithTopic > 0) {
-            const percentageOfComments = (commentsWithTopic / comments.length) * 100;
-            
-            analysis.push({
-                topic,
-                percentageOfComments: parseFloat(percentageOfComments.toFixed(2)),
-            });
-        }
-    }
+    // Take the top 10 and calculate the percentage.
+    const topTopics = sortedTopicCounts.slice(0, 10);
 
-    return analysis.sort((a,b) => b.percentageOfComments - a.percentageOfComments);
+    const analysis: TopicAnalysisData[] = topTopics.map(({ topic, count }) => ({
+        topic,
+        percentageOfComments: parseFloat(((count / comments.length) * 100).toFixed(2)),
+    }));
+    
+    // The final result is already sorted by percentage because we sorted by count earlier.
+    return analysis;
 }

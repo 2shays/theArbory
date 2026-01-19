@@ -72,7 +72,7 @@ export function RedditTrendsDashboard({ initialData, posts, subreddits, topicDat
               <HelpCircle className="h-5 w-5" />
               <CardTitle>Topic Analysis</CardTitle>
             </div>
-            <CardDescription>Top 10 topics (unigrams, bigrams, and trigrams) ranked by mention frequency in comments.</CardDescription>
+            <CardDescription>Top 10 topics (bigrams and trigrams) ranked by the number of comments they appear in.</CardDescription>
         </CardHeader>
         <CardContent>
             <TopicAnalysisChart data={topicData} />
