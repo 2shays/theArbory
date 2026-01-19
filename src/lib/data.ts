@@ -53,33 +53,7 @@ async function fetchUrl(url: string): Promise<string> {
     return response.text();
 }
 
-async function processFeeds<T>(
-    subreddits: string[],
-    parser: (xmlText: string, subreddit: string, type: 'post' | 'comment') => T[]
-): Promise<T[]> {
-    const urlsToFetch = subreddits.flatMap(sub => [
-        { url: `https://www.reddit.com/r/${sub}/.rss`, subreddit: sub, type: 'post' as const },
-        { url: `https://www.reddit.com/r/${sub}/comments/.rss`, subreddit: sub, type: 'comment' as const }
-    ]);
-    
-    const feedPromises = urlsToFetch.map(async ({ url, subreddit, type }) => {
-        const xmlText = await fetchUrl(url);
-        return { xmlText, subreddit, type };
-    });
-
-    const feedResults = await Promise.all(feedPromises);
-
-    const results = feedResults.flatMap(({ xmlText, subreddit, type }) => {
-        if (xmlText) {
-            return parser(xmlText, subreddit, type);
-        }
-        return [];
-    });
-
-    return results;
-}
-
-function parsePosts(xmlText: string, subreddit: string, type: 'post' | 'comment'): Post[] {
+function parsePosts(xmlText: string, subreddit: string, type: 'post' | 'comment', postLinkToExclude?: string): Post[] {
     const entryRegex = /<entry>([\s\S]*?)<\/entry>/g;
     const entries = [...xmlText.matchAll(entryRegex)].map(match => match[1]);
 
@@ -118,6 +92,12 @@ function parsePosts(xmlText: string, subreddit: string, type: 'post' | 'comment'
 
 
         return { id, title: decodeHtmlEntities(title), link, author, updated, content, subreddit, type };
+    }).filter(post => {
+        if (!postLinkToExclude) return true;
+        // Normalize URLs by removing trailing slash before comparing
+        const normalizedPostLink = post.link.endsWith('/') ? post.link.slice(0, -1) : post.link;
+        const normalizedExcludeLink = postLinkToExclude.endsWith('/') ? postLinkToExclude.slice(0, -1) : postLinkToExclude;
+        return normalizedPostLink !== normalizedExcludeLink;
     });
 
     return posts;
@@ -176,14 +156,41 @@ export async function getWordFrequency(posts: Post[]): Promise<WordCount[]> {
 
 export async function getPosts(subreddits: string[]): Promise<Post[]> {
     try {
-        const allPosts = await processFeeds(subreddits, parsePosts);
+        // 1. Fetch all hot posts from all specified subreddits
+        const postFeedUrls = subreddits.map(sub => ({ url: `https://www.reddit.com/r/${sub}/hot/.rss?limit=25`, subreddit: sub }));
         
-        // Sort all posts by date, newest first
-        allPosts.sort((a, b) => new Date(b.updated).getTime() - new Date(a.updated).getTime());
+        const postPromises = postFeedUrls.map(async ({ url, subreddit }) => {
+            const xmlText = await fetchUrl(url);
+            return xmlText ? parsePosts(xmlText, subreddit, 'post') : [];
+        });
 
-        return allPosts;
+        const postsBySubreddit = await Promise.all(postPromises);
+        const allPosts = postsBySubreddit.flat();
+
+        // 2. For each post, fetch its comments
+        const commentPromises = allPosts.map(async (post) => {
+            let commentRssUrl = post.link;
+            if (commentRssUrl.endsWith('/')) {
+                commentRssUrl = commentRssUrl.slice(0, -1);
+            }
+            commentRssUrl += '.rss?limit=100'; // Get a good number of comments
+
+            const commentsXml = await fetchUrl(commentRssUrl);
+            // Pass the post link to the parser to exclude the original post from the comment list
+            return commentsXml ? parsePosts(commentsXml, post.subreddit || '', 'comment', post.link) : [];
+        });
+
+        const commentsByPost = await Promise.all(commentPromises);
+        const allComments = commentsByPost.flat();
+
+        // 3. Combine posts and comments, then sort by date
+        const combinedData = [...allPosts, ...allComments];
+        combinedData.sort((a, b) => new Date(b.updated).getTime() - new Date(a.updated).getTime());
+        
+        return combinedData;
+
     } catch (error) {
-        console.error("Error processing RSS feed for posts:", error);
+        console.error("Error processing RSS feeds for posts:", error);
         return [];
     }
 }
@@ -262,3 +269,4 @@ export async function getTopicAnalysis(posts: Post[]): Promise<TopicAnalysisData
     // The final result is already sorted by percentage because we sorted by count earlier.
     return analysis;
 }
+
