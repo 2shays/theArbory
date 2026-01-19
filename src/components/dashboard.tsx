@@ -37,14 +37,14 @@ export function RedditTrendsDashboard({ initialData, posts, subreddits }: Reddit
       <div className="grid grid-cols-1 lg:grid-cols-3 gap-8 items-start">
         <div className="lg:col-span-2">
           <Card>
-              <CardHeader>
+              <CardHeader className="p-4">
                   <div className="flex items-center gap-2">
                       <Rss className="h-5 w-5" />
                       <CardTitle>Recent Posts & Comments</CardTitle>
                   </div>
                   <CardDescription>Latest posts and comments from the feeds. Click a word on the right to highlight.</CardDescription>
               </CardHeader>
-              <CardContent className="h-[43rem] p-0 pt-6">
+              <CardContent className="h-[43rem] p-0 pt-4">
                   <PostList posts={posts} highlightWord={selectedWord} />
               </CardContent>
           </Card>
