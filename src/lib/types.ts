@@ -22,4 +22,5 @@ export type Subreddit = {
 export type TopicAnalysisData = {
   topic: string;
   percentageOfComments: number;
+  mentions: number;
 };

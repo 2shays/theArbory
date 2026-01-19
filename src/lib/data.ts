@@ -217,12 +217,17 @@ export async function getTopicAnalysis(posts: Post[]): Promise<TopicAnalysisData
     
     // Map from a topic (n-gram) to a Set of comment IDs where it appears.
     const topicToCommentIds = new Map<string, Set<string>>();
+    const topicToMentionCount = new Map<string, number>();
 
     comments.forEach(comment => {
         if (!comment.id) return; // Ensure comment has an ID
         
         const text = cleanText(comment.content, authors);
         const ngrams = [...generateNgrams(text, 2), ...generateNgrams(text, 3)];
+        
+        ngrams.forEach(ngram => {
+          topicToMentionCount.set(ngram, (topicToMentionCount.get(ngram) || 0) + 1);
+        });
         
         // Use a Set to only count each topic once per comment
         const uniqueNgramsInComment = new Set(ngrams);
@@ -238,18 +243,20 @@ export async function getTopicAnalysis(posts: Post[]): Promise<TopicAnalysisData
     // Convert the map to an array and calculate counts.
     const topicCounts = Array.from(topicToCommentIds.entries()).map(([topic, commentIds]) => ({
         topic,
-        count: commentIds.size,
+        commentCount: commentIds.size,
+        mentionCount: topicToMentionCount.get(topic) || 0,
     }));
 
     // Sort by the number of comments the topic appears in.
-    const sortedTopicCounts = topicCounts.sort((a, b) => b.count - a.count);
+    const sortedTopicCounts = topicCounts.sort((a, b) => b.commentCount - a.commentCount);
 
     // Take the top 10 and calculate the percentage.
     const topTopics = sortedTopicCounts.slice(0, 10);
 
-    const analysis: TopicAnalysisData[] = topTopics.map(({ topic, count }) => ({
+    const analysis: TopicAnalysisData[] = topTopics.map(({ topic, commentCount, mentionCount }) => ({
         topic,
-        percentageOfComments: parseFloat(((count / comments.length) * 100).toFixed(2)),
+        percentageOfComments: parseFloat(((commentCount / comments.length) * 100).toFixed(2)),
+        mentions: mentionCount,
     }));
     
     // The final result is already sorted by percentage because we sorted by count earlier.
