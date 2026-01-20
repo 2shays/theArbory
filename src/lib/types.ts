@@ -12,6 +12,7 @@ export type Post = {
   content: string;
   subreddit?: string;
   type: 'post' | 'comment';
+  sourceType: 'reddit' | 'external';
 };
 
 export type Subreddit = {

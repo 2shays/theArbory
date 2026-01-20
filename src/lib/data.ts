@@ -1,6 +1,13 @@
 
 import { type WordCount, type Post, type TopicAnalysisData } from './types';
 
+const EXTERNAL_FEEDS = [
+  { name: 'UNEP', url: 'https://www.unep.org/news-and-stories/rss.xml' },
+  { name: 'Grist', url: 'https://grist.org/feed/' },
+  { name: 'Inside Climate News', url: 'https://insideclimatenews.org/feed/' },
+  { name: 'The Guardian', url: 'https://www.theguardian.com/environment/rss' }
+];
+
 // A simple list of common English stop words.
 const STOP_WORDS = new Set([
   'a', 'about', 'above', 'after', 'again', 'against', 'all', 'am', 'an', 'and', 'any', 'are', 'aren\'t', 'as', 'at',
@@ -94,7 +101,7 @@ function parsePosts(xmlText: string, subreddit: string, type: 'post' | 'comment'
         title = title.replace(genericAuthorInTitleRegex, '');
 
 
-        return { id, title: decodeHtmlEntities(title), link, author, updated, content, subreddit, type };
+        return { id, title: decodeHtmlEntities(title), link, author, updated, content, subreddit, type, sourceType: 'reddit' };
     }).filter(post => {
         if (!postLinkToExclude) return true;
         // Normalize URLs by removing trailing slash before comparing
@@ -105,6 +112,33 @@ function parsePosts(xmlText: string, subreddit: string, type: 'post' | 'comment'
 
     return posts;
 }
+
+function parseRssItems(xmlText: string, sourceName: string): Post[] {
+    const itemRegex = /<item>([\s\S]*?)<\/item>/g;
+    const items = [...xmlText.matchAll(itemRegex)].map(match => match[1]);
+
+    const posts: Post[] = items.map(item => {
+        const title = item.match(/<title>([\s\S]*?)<\/title>/)?.[1].replace(/<!\[CDATA\[(.*?)\]\]>/s, '$1') || '';
+        const link = item.match(/<link>([\s\S]*?)<\/link>/)?.[1] || '';
+        const updated = item.match(/<pubDate>([\s\S]*?)<\/pubDate>/)?.[1] || new Date().toISOString();
+        const author = item.match(/<dc:creator>([\s\S]*?)<\/dc:creator>/)?.[1].replace(/<!\[CDATA\[(.*?)\]\]>/s, '$1') || sourceName;
+        
+        let contentHtml = item.match(/<content:encoded>([\s\S]*?)<\/content:encoded>/)?.[1] 
+                         || item.match(/<description>([\s\S]*?)<\/description>/)?.[1] || '';
+        
+        contentHtml = contentHtml.replace(/<!\[CDATA\[([\s\S]*?)\]\]>/s, '$1');
+
+        const decodedContent = decodeHtmlEntities(contentHtml);
+        const content = stripHtml(decodedContent).substring(0, 500) + (stripHtml(decodedContent).length > 500 ? '...' : '');
+
+        const id = link || `${sourceName}-${title}-${updated}`;
+
+        return { id, title: decodeHtmlEntities(title), link, author, updated, content, subreddit: sourceName, type: 'post', sourceType: 'external' };
+    });
+
+    return posts;
+}
+
 
 function cleanText(text: string, authors: Set<string>): string {
     let cleanedText = decodeHtmlEntities(text);
@@ -186,8 +220,18 @@ export async function getPosts(subreddits: string[]): Promise<Post[]> {
         const commentsByPost = await Promise.all(commentPromises);
         const allComments = commentsByPost.flat();
 
-        // 3. Combine posts and comments, then sort by date
-        const combinedData = [...allPosts, ...allComments];
+        // 3. Fetch from external feeds
+        const externalFeedPromises = EXTERNAL_FEEDS.map(async (feed) => {
+            const xmlText = await fetchUrl(feed.url);
+            return xmlText ? parseRssItems(xmlText, feed.name) : [];
+        });
+
+        const externalPostsNested = await Promise.all(externalFeedPromises);
+        const allExternalPosts = externalPostsNested.flat();
+
+
+        // 4. Combine posts and comments, then sort by date
+        const combinedData = [...allPosts, ...allComments, ...allExternalPosts];
         combinedData.sort((a, b) => new Date(b.updated).getTime() - new Date(a.updated).getTime());
         
         return combinedData;
@@ -225,52 +269,43 @@ export async function getTopicAnalysis(posts: Post[]): Promise<TopicAnalysisData
 
     const authors = new Set(posts.map(p => p.author.toLowerCase()));
     
-    // Map from a topic (n-gram) to a Set of comment IDs where it appears.
     const topicToCommentIds = new Map<string, Set<string>>();
     const topicToMentionCount = new Map<string, number>();
 
     comments.forEach(comment => {
-        if (!comment.id) return; // Ensure comment has an ID
+        if (!comment.id) return;
         
         const text = cleanText(comment.content, authors);
         const ngrams = [...generateNgrams(text, 2), ...generateNgrams(text, 3)];
         
-        ngrams.forEach(ngram => {
-          topicToMentionCount.set(ngram, (topicToMentionCount.get(ngram) || 0) + 1);
-        });
-        
-        // Use a Set to only count each topic once per comment
+        // Use a Set to only count each topic once per comment for the ranking
         const uniqueNgramsInComment = new Set(ngrams);
-
         uniqueNgramsInComment.forEach(ngram => {
             if (!topicToCommentIds.has(ngram)) {
                 topicToCommentIds.set(ngram, new Set());
             }
             topicToCommentIds.get(ngram)!.add(comment.id);
         });
+
+        // Separately, count all mentions for the tooltip data
+        ngrams.forEach(ngram => {
+            topicToMentionCount.set(ngram, (topicToMentionCount.get(ngram) || 0) + 1);
+        });
     });
 
-    // Convert the map to an array and calculate counts.
     const topicCounts = Array.from(topicToCommentIds.entries()).map(([topic, commentIds]) => ({
         topic,
         commentCount: commentIds.size,
-        mentionCount: topicToMentionCount.get(topic) || 0,
     }));
 
-    // Sort by the number of comments the topic appears in.
     const sortedTopicCounts = topicCounts.sort((a, b) => b.commentCount - a.commentCount);
-
-    // Take the top 10 and calculate the percentage.
     const topTopics = sortedTopicCounts.slice(0, 10);
 
-    const analysis: TopicAnalysisData[] = topTopics.map(({ topic, commentCount, mentionCount }) => ({
+    const analysis: TopicAnalysisData[] = topTopics.map(({ topic, commentCount }) => ({
         topic,
         percentageOfComments: parseFloat(((commentCount / comments.length) * 100).toFixed(2)),
-        mentions: mentionCount,
+        mentions: topicToMentionCount.get(topic) || 0,
     }));
     
-    // The final result is already sorted by percentage because we sorted by count earlier.
     return analysis;
 }
-
-

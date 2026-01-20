@@ -69,7 +69,11 @@ export function PostList({ posts, highlightWord }: PostListProps) {
                       <div className="flex items-center gap-2">
                         {post.type === 'post' && <Badge className="border-transparent bg-foreground text-background hover:bg-foreground/80">Post</Badge>}
                         {post.type === 'comment' && <Badge variant="outline">Comment</Badge>}
-                        {post.subreddit && <Badge variant="secondary">r/{post.subreddit}</Badge>}
+                        {post.subreddit && (
+                          <Badge variant="secondary">
+                            {post.sourceType === 'reddit' ? `r/${post.subreddit}` : post.subreddit}
+                          </Badge>
+                        )}
                       </div>
                   </CardFooter>
                 </Card>

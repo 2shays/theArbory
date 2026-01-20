@@ -64,6 +64,21 @@ export default function ManageSubredditsPage() {
           )}
         </CardContent>
       </Card>
+
+      <Card className="mt-8">
+        <CardHeader>
+          <CardTitle>Other News Sources</CardTitle>
+          <CardDescription>These RSS feeds are also included in the analysis and are hardcoded.</CardDescription>
+        </CardHeader>
+        <CardContent>
+          <ul className="space-y-2">
+            <li className="flex items-center p-2 rounded-md border bg-card-foreground/5"><span>UNEP News & Stories</span></li>
+            <li className="flex items-center p-2 rounded-md border bg-card-foreground/5"><span>Grist</span></li>
+            <li className="flex items-center p-2 rounded-md border bg-card-foreground/5"><span>Inside Climate News</span></li>
+            <li className="flex items-center p-2 rounded-md border bg-card-foreground/5"><span>The Guardian</span></li>
+          </ul>
+        </CardContent>
+      </Card>
     </main>
   );
 }
