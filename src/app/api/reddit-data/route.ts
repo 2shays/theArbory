@@ -23,8 +23,8 @@ export async function POST(request: Request) {
       getTopicAnalysis(posts)
     ]);
 
-    // 3. Classify words using AI
-    const wordsToClassify = wordData.map(item => item.word);
+    // 3. Classify words using AI - Limit to the top 200 to avoid timeouts
+    const wordsToClassify = wordData.slice(0, 200).map(item => item.word);
     const classifications = await classifyWords(wordsToClassify);
 
     const classificationMap = new Map(classifications.map(c => [c.word, c.classification]));
