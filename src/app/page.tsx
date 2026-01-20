@@ -4,7 +4,7 @@ import Link from 'next/link';
 import { Settings } from 'lucide-react';
 import { useSubreddits } from '@/hooks/use-subreddits';
 import { RedditTrendsDashboard } from '@/components/dashboard';
-import type { Post, WordCount, TopicAnalysisData } from '@/lib/types';
+import type { Post, ClassifiedWordCount, TopicAnalysisData } from '@/lib/types';
 import { Button } from '@/components/ui/button';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import { Skeleton } from '@/components/ui/skeleton';
@@ -138,7 +138,7 @@ function DisclaimerDialog() {
 
 export default function Home() {
   const { subreddits, isLoaded } = useSubreddits();
-  const [wordData, setWordData] = useState<WordCount[] | null>(null);
+  const [classifiedWordData, setClassifiedWordData] = useState<ClassifiedWordCount[] | null>(null);
   const [posts, setPosts] = useState<Post[] | null>(null);
   const [topicData, setTopicData] = useState<TopicAnalysisData[] | null>(null);
   const [isLoading, setIsLoading] = useState(true);
@@ -149,7 +149,7 @@ export default function Home() {
 
     if (subreddits.length === 0) {
       setIsLoading(false);
-      setWordData([]);
+      setClassifiedWordData([]);
       setPosts([]);
       setTopicData([]);
       return;
@@ -158,7 +158,7 @@ export default function Home() {
     const fetchData = async () => {
       setIsLoading(true);
       setError(null);
-      setWordData(null);
+      setClassifiedWordData(null);
       setPosts(null);
       setTopicData(null);
       try {
@@ -174,7 +174,7 @@ export default function Home() {
         }
 
         const data = await response.json();
-        setWordData(data.wordData);
+        setClassifiedWordData(data.classifiedWordData);
         setPosts(data.posts);
         setTopicData(data.topicData);
       } catch (e: any) {
@@ -215,9 +215,9 @@ export default function Home() {
         </Card>
       )}
 
-      {isLoaded && !isLoading && !error && wordData && posts && topicData && (
+      {isLoaded && !isLoading && !error && classifiedWordData && posts && topicData && (
         <RedditTrendsDashboard 
-          initialData={wordData}
+          wordData={classifiedWordData}
           posts={posts}
           subreddits={subreddits} 
           topicData={topicData}
