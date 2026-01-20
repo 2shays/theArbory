@@ -86,9 +86,12 @@ function parsePosts(xmlText: string, subreddit: string, type: 'post' | 'comment'
             .replace(/\[comments\]/g, '')
             .trim();
         
-        // Clean the author from the title if it exists.
-        const authorInTitleRegex = new RegExp(`^/?u/${author}\\s+on\\s+`, 'i');
-        title = title.replace(authorInTitleRegex, '');
+        // For both posts and comments, the title from the RSS feed can contain a
+        // prepended author string like "/u/username on ...". This should be removed
+        // using a generic regex, as the <author> tag for a comment entry refers
+        // to the comment author, not the post author in the title.
+        const genericAuthorInTitleRegex = /^\/?u\/[\w-]+\s+on\s+/i;
+        title = title.replace(genericAuthorInTitleRegex, '');
 
 
         return { id, title: decodeHtmlEntities(title), link, author, updated, content, subreddit, type };
@@ -269,4 +272,5 @@ export async function getTopicAnalysis(posts: Post[]): Promise<TopicAnalysisData
     // The final result is already sorted by percentage because we sorted by count earlier.
     return analysis;
 }
+
 
