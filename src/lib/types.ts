@@ -3,12 +3,6 @@ export type WordCount = {
   count: number;
 };
 
-export type WordClassificationType = 'STRUCTURAL' | 'SEMANTIC' | 'HYBRID';
-
-export type ClassifiedWordCount = WordCount & {
-  classification: WordClassificationType;
-};
-
 export type Post = {
   id: string;
   title: string;

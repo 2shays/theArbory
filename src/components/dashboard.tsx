@@ -1,7 +1,7 @@
 'use client';
 
 import { useState } from 'react';
-import type { ClassifiedWordCount, Post, TopicAnalysisData } from '@/lib/types';
+import type { WordCount, Post, TopicAnalysisData } from '@/lib/types';
 import { WordChart } from './word-chart';
 import { WordTable } from './word-table';
 import { PostList } from './post-list';
@@ -10,7 +10,7 @@ import { Leaf, Rss, BarChart, List, HelpCircle } from 'lucide-react';
 import { TopicAnalysisChart } from './topic-analysis-chart';
 
 interface RedditTrendsDashboardProps {
-  wordData: ClassifiedWordCount[];
+  wordData: WordCount[];
   posts: Post[];
   subreddits: string[];
   topicData: TopicAnalysisData[];
@@ -19,7 +19,7 @@ interface RedditTrendsDashboardProps {
 export function RedditTrendsDashboard({ wordData, posts, subreddits, topicData }: RedditTrendsDashboardProps) {
   const [selectedWord, setSelectedWord] = useState<string | null>(null);
   
-  const semanticWords = wordData.filter(w => w.classification === 'SEMANTIC').slice(0, 20);
+  const topWords = wordData.slice(0, 20);
 
   const handleWordClick = (word: string) => {
     setSelectedWord((prevWord) => (prevWord === word ? null : word));
@@ -63,12 +63,12 @@ export function RedditTrendsDashboard({ wordData, posts, subreddits, topicData }
               <CardHeader>
                   <div className="flex items-center gap-2">
                       <BarChart className="h-5 w-5" />
-                      <CardTitle>Most Frequent Semantic Words</CardTitle>
+                      <CardTitle>Most Frequent Words</CardTitle>
                   </div>
-                  <CardDescription>Top 20 semantic words. Click one to highlight relevant posts.</CardDescription>
+                  <CardDescription>Top 20 most mentioned words. Click one to highlight relevant posts.</CardDescription>
               </CardHeader>
               <CardContent className="h-[43rem]">
-                  <WordChart data={semanticWords} onWordClick={handleWordClick} selectedWord={selectedWord} />
+                  <WordChart data={topWords} onWordClick={handleWordClick} selectedWord={selectedWord} />
               </CardContent>
           </Card>
         </div>
@@ -91,9 +91,9 @@ export function RedditTrendsDashboard({ wordData, posts, subreddits, topicData }
         <CardHeader>
             <div className="flex items-center gap-2">
               <List className="h-5 w-5" />
-              <CardTitle>Full Word Count & Classification Data</CardTitle>
+              <CardTitle>Full Word Count Data</CardTitle>
             </div>
-            <CardDescription>A complete list of all unique words, their counts, and their AI-powered classification.</CardDescription>
+            <CardDescription>A complete list of all unique words and their counts.</CardDescription>
         </CardHeader>
         <CardContent>
             <WordTable data={wordData} />

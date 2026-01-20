@@ -1,18 +1,17 @@
 'use client';
 
 import { useState, useMemo } from 'react';
-import type { ClassifiedWordCount } from '@/lib/types';
+import type { WordCount } from '@/lib/types';
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@/components/ui/table';
 import { Input } from '@/components/ui/input';
 import { Button } from '@/components/ui/button';
 import { ArrowUpDown } from 'lucide-react';
-import { Badge } from './ui/badge';
 
 interface WordTableProps {
-  data: ClassifiedWordCount[];
+  data: WordCount[];
 }
 
-type SortKey = keyof ClassifiedWordCount;
+type SortKey = keyof WordCount;
 type SortDirection = 'asc' | 'desc';
 
 export function WordTable({ data }: WordTableProps) {
@@ -78,12 +77,6 @@ export function WordTable({ data }: WordTableProps) {
                   <ArrowUpDown className="ml-2 h-4 w-4" />
                 </Button>
               </TableHead>
-              <TableHead>
-                <Button variant="ghost" onClick={() => requestSort('classification')}>
-                  Classification
-                  <ArrowUpDown className="ml-2 h-4 w-4" />
-                </Button>
-              </TableHead>
             </TableRow>
           </TableHeader>
           <TableBody>
@@ -92,22 +85,11 @@ export function WordTable({ data }: WordTableProps) {
                 <TableRow key={item.word}>
                   <TableCell className="font-medium">{item.word}</TableCell>
                   <TableCell>{item.count}</TableCell>
-                  <TableCell>
-                    <Badge variant={
-                      item.classification === 'SEMANTIC' ? 'default' :
-                      item.classification === 'HYBRID' ? 'secondary' :
-                      'outline'
-                    }
-                    className="capitalize"
-                    >
-                      {item.classification.toLowerCase()}
-                    </Badge>
-                  </TableCell>
                 </TableRow>
               ))
             ) : (
               <TableRow>
-                <TableCell colSpan={3} className="h-24 text-center">
+                <TableCell colSpan={2} className="h-24 text-center">
                   No results found.
                 </TableCell>
               </TableRow>

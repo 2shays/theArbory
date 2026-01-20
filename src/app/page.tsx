@@ -4,7 +4,7 @@ import Link from 'next/link';
 import { Settings } from 'lucide-react';
 import { useSubreddits } from '@/hooks/use-subreddits';
 import { RedditTrendsDashboard } from '@/components/dashboard';
-import type { Post, ClassifiedWordCount, TopicAnalysisData } from '@/lib/types';
+import type { Post, WordCount, TopicAnalysisData } from '@/lib/types';
 import { Button } from '@/components/ui/button';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import { Skeleton } from '@/components/ui/skeleton';
@@ -138,7 +138,7 @@ function DisclaimerDialog() {
 
 export default function Home() {
   const { subreddits, isLoaded } = useSubreddits();
-  const [classifiedWordData, setClassifiedWordData] = useState<ClassifiedWordCount[] | null>(null);
+  const [wordData, setWordData] = useState<WordCount[] | null>(null);
   const [posts, setPosts] = useState<Post[] | null>(null);
   const [topicData, setTopicData] = useState<TopicAnalysisData[] | null>(null);
   const [isLoading, setIsLoading] = useState(true);
@@ -149,7 +149,7 @@ export default function Home() {
 
     if (subreddits.length === 0) {
       setIsLoading(false);
-      setClassifiedWordData([]);
+      setWordData([]);
       setPosts([]);
       setTopicData([]);
       return;
@@ -158,7 +158,7 @@ export default function Home() {
     const fetchData = async () => {
       setIsLoading(true);
       setError(null);
-      setClassifiedWordData(null);
+      setWordData(null);
       setPosts(null);
       setTopicData(null);
       try {
@@ -169,12 +169,12 @@ export default function Home() {
         });
 
         if (!response.ok) {
-          const errorData = await response.json();
-          throw new Error(errorData.error || 'Failed to fetch data');
+          const errorData = await response.json().catch(() => ({ error: 'Failed to parse error response.' }));
+          throw new Error(errorData.error || `Request failed with status ${response.status}`);
         }
 
         const data = await response.json();
-        setClassifiedWordData(data.classifiedWordData);
+        setWordData(data.wordData);
         setPosts(data.posts);
         setTopicData(data.topicData);
       } catch (e: any) {
@@ -215,9 +215,9 @@ export default function Home() {
         </Card>
       )}
 
-      {isLoaded && !isLoading && !error && classifiedWordData && posts && topicData && (
+      {isLoaded && !isLoading && !error && wordData && posts && topicData && (
         <RedditTrendsDashboard 
-          wordData={classifiedWordData}
+          wordData={wordData}
           posts={posts}
           subreddits={subreddits} 
           topicData={topicData}
