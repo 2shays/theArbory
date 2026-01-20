@@ -1,6 +1,6 @@
 'use client';
 
-import { useState } from 'react';
+import { useState, useMemo } from 'react';
 import type { WordCount, Post, TopicAnalysisData } from '@/lib/types';
 import { WordChart } from './word-chart';
 import { WordTable } from './word-table';
@@ -8,6 +8,7 @@ import { PostList } from './post-list';
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
 import { Leaf, Rss, BarChart, List, HelpCircle } from 'lucide-react';
 import { TopicAnalysisChart } from './topic-analysis-chart';
+import { useRemovedWords } from '@/hooks/use-removed-words';
 
 interface RedditTrendsDashboardProps {
   wordData: WordCount[];
@@ -18,12 +19,26 @@ interface RedditTrendsDashboardProps {
 
 export function RedditTrendsDashboard({ wordData, posts, subreddits, topicData }: RedditTrendsDashboardProps) {
   const [selectedWord, setSelectedWord] = useState<string | null>(null);
+  const { removedWords, addRemovedWord, removeRemovedWord, isLoaded: removedWordsLoaded } = useRemovedWords();
+
+  const filteredWordData = useMemo(() => {
+    if (!removedWordsLoaded) return [];
+    const removedWordsSet = new Set(removedWords);
+    return wordData.filter(w => !removedWordsSet.has(w.word));
+  }, [wordData, removedWords, removedWordsLoaded]);
   
-  const topWords = wordData.slice(0, 20);
+  const topWords = filteredWordData.slice(0, 20);
 
   const handleWordClick = (word: string) => {
     setSelectedWord((prevWord) => (prevWord === word ? null : word));
   };
+
+  const handleRemoveWord = (word: string) => {
+    addRemovedWord(word);
+    if (selectedWord === word) {
+      setSelectedWord(null);
+    }
+  }
   
   const numPosts = posts.filter(p => p.type === 'post').length;
   const numComments = posts.filter(p => p.type === 'comment').length;
@@ -50,7 +65,7 @@ export function RedditTrendsDashboard({ wordData, posts, subreddits, topicData }
               </div>
               <CardDescription>Latest posts and comments from the feeds. Click a word on the right to highlight.</CardDescription>
               <p className="text-sm text-muted-foreground">
-                Analyzing {numPosts} posts and {numComments} comments from {numSubreddits} source{numSubreddits !== 1 ? 's' : ''}.
+                Analyzing {numPosts} posts and {numComments} comments from {numSubreddits + 4} source{numSubreddits + 4 !== 1 ? 's' : ''}.
               </p>
             </div>
             <div className="h-[43rem]">
@@ -65,10 +80,15 @@ export function RedditTrendsDashboard({ wordData, posts, subreddits, topicData }
                       <BarChart className="h-5 w-5" />
                       <CardTitle>Most Frequent Words</CardTitle>
                   </div>
-                  <CardDescription>Top 20 most mentioned words. Click one to highlight relevant posts.</CardDescription>
+                  <CardDescription>Top 20 words. Click a bar to highlight posts, use the tooltip to remove a word.</CardDescription>
               </CardHeader>
               <CardContent className="h-[43rem]">
-                  <WordChart data={topWords} onWordClick={handleWordClick} selectedWord={selectedWord} />
+                  <WordChart 
+                    data={topWords} 
+                    onWordClick={handleWordClick} 
+                    selectedWord={selectedWord} 
+                    onRemoveWord={handleRemoveWord}
+                  />
               </CardContent>
           </Card>
         </div>
@@ -93,10 +113,15 @@ export function RedditTrendsDashboard({ wordData, posts, subreddits, topicData }
               <List className="h-5 w-5" />
               <CardTitle>Full Word Count Data</CardTitle>
             </div>
-            <CardDescription>A complete list of all unique words and their counts.</CardDescription>
+            <CardDescription>A complete list of all unique words and their counts. You can remove or restore words here.</CardDescription>
         </CardHeader>
         <CardContent>
-            <WordTable data={wordData} />
+            <WordTable 
+              data={wordData} 
+              removedWords={removedWords}
+              onAddWord={removeRemovedWord}
+              onRemoveWord={addRemovedWord}
+            />
         </CardContent>
       </Card>
 
