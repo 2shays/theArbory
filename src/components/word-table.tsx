@@ -5,21 +5,20 @@ import type { WordCount } from '@/lib/types';
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@/components/ui/table';
 import { Input } from '@/components/ui/input';
 import { Button } from '@/components/ui/button';
-import { ArrowUpDown, RotateCw, Trash2 } from 'lucide-react';
+import { ArrowUpDown, PlusCircle } from 'lucide-react';
 import { Switch } from './ui/switch';
 import { Label } from './ui/label';
 
 interface WordTableProps {
   data: WordCount[];
   removedWords: string[];
-  onRemoveWord: (word: string) => void;
   onAddWord: (word: string) => void;
 }
 
 type SortKey = keyof WordCount;
 type SortDirection = 'asc' | 'desc';
 
-export function WordTable({ data, removedWords, onRemoveWord, onAddWord }: WordTableProps) {
+export function WordTable({ data, removedWords, onAddWord }: WordTableProps) {
   const [filter, setFilter] = useState('');
   const [sortConfig, setSortConfig] = useState<{ key: SortKey; direction: SortDirection }>({
     key: 'count',
@@ -111,16 +110,10 @@ export function WordTable({ data, removedWords, onRemoveWord, onAddWord }: WordT
                     <TableCell>{item.count}</TableCell>
                     <TableCell className="text-right">
                       {isRemoved ? (
-                        <Button variant="outline" size="sm" onClick={() => onAddWord(item.word)}>
-                          <RotateCw className="mr-2 h-4 w-4" />
-                          Add back
+                        <Button variant="ghost" size="sm" onClick={() => onAddWord(item.word)} aria-label={`Restore ${item.word}`}>
+                          <PlusCircle className="h-4 w-4" />
                         </Button>
-                      ) : (
-                        <Button variant="outline" size="sm" onClick={() => onRemoveWord(item.word)}>
-                          <Trash2 className="mr-2 h-4 w-4" />
-                          Remove
-                        </Button>
-                      )}
+                      ) : null}
                     </TableCell>
                   </TableRow>
                 )
