@@ -13,12 +13,13 @@ interface WordTableProps {
   data: WordCount[];
   removedWords: string[];
   onAddWord: (word: string) => void;
+  onRemoveWord: (word: string) => void;
 }
 
 type SortKey = keyof WordCount;
 type SortDirection = 'asc' | 'desc';
 
-export function WordTable({ data, removedWords, onAddWord }: WordTableProps) {
+export function WordTable({ data, removedWords, onAddWord, onRemoveWord }: WordTableProps) {
   const [filter, setFilter] = useState('');
   const [sortConfig, setSortConfig] = useState<{ key: SortKey; direction: SortDirection }>({
     key: 'count',
@@ -28,19 +29,10 @@ export function WordTable({ data, removedWords, onAddWord }: WordTableProps) {
 
   const removedWordsSet = useMemo(() => new Set(removedWords), [removedWords]);
 
-  const sortedAndFilteredData = useMemo(() => {
-    let tableData = showRemovedOnly
-      ? data.filter(item => removedWordsSet.has(item.word))
-      : [...data];
-
-    if (filter && !showRemovedOnly) {
-      tableData = tableData.filter((item) =>
-        item.word.toLowerCase().includes(filter.toLowerCase())
-      );
-    }
-
+  const sortedData = useMemo(() => {
+    const dataToSort = [...data];
     if (sortConfig.key) {
-      tableData.sort((a, b) => {
+      dataToSort.sort((a, b) => {
         if (a[sortConfig.key] < b[sortConfig.key]) {
           return sortConfig.direction === 'asc' ? -1 : 1;
         }
@@ -50,9 +42,21 @@ export function WordTable({ data, removedWords, onAddWord }: WordTableProps) {
         return 0;
       });
     }
+    return dataToSort;
+  }, [data, sortConfig]);
 
-    return tableData;
-  }, [data, filter, sortConfig, removedWordsSet, showRemovedOnly]);
+  const sortedAndFilteredData = useMemo(() => {
+    if (showRemovedOnly) {
+      return sortedData.filter(item => removedWordsSet.has(item.word));
+    }
+    if (filter) {
+      return sortedData.filter((item) =>
+        item.word.toLowerCase().includes(filter.toLowerCase())
+      );
+    }
+    return sortedData;
+  }, [sortedData, filter, removedWordsSet, showRemovedOnly]);
+
 
   const requestSort = (key: SortKey) => {
     let direction: SortDirection = 'asc';
