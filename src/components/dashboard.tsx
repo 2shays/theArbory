@@ -94,7 +94,7 @@ export function RedditTrendsDashboard({ wordData, posts, subreddits, topicData }
                   </TabsList>
                 </CardHeader>
                 <CardContent className="h-[43rem]">
-                  <TabsContent value="words" className="mt-0 h-full flex flex-col p-6 pt-2">
+                  <TabsContent value="words" className="mt-0 h-full flex flex-col">
                       <p className="text-sm text-muted-foreground mb-4 flex-shrink-0">Top 20 words. Click a bar to highlight posts in the feed.</p>
                       <div className="flex-grow">
                         <WordChart 
@@ -104,7 +104,7 @@ export function RedditTrendsDashboard({ wordData, posts, subreddits, topicData }
                         />
                       </div>
                   </TabsContent>
-                  <TabsContent value="topics" className="mt-0 h-full flex flex-col p-6 pt-2">
+                  <TabsContent value="topics" className="mt-0 h-full flex flex-col">
                       <p className="text-sm text-muted-foreground mb-4 flex-shrink-0">Top 10 topics. Click a bar to highlight posts in the feed.</p>
                       <div className="flex-grow">
                         <TopicAnalysisChart 
