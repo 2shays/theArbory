@@ -144,6 +144,9 @@ function cleanText(text: string, authors: Set<string>): string {
     let cleanedText = decodeHtmlEntities(text);
     cleanedText = stripHtml(cleanedText);
 
+    // Remove URLs which can contain junk words like 'preview', 'redd', 'format', etc.
+    cleanedText = cleanedText.replace(/https?:\/\/[^\s]+/g, '');
+
     // Clean out reddit-specific boilerplate from the text before counting words.
     cleanedText = cleanedText.replace(/submitted by\s+(\/u\/)?[\w-]+/gi, '');
     cleanedText = cleanedText.replace(/https?:\/\/www\.reddit\.com\/user\/[\w-]+/gi, '');
