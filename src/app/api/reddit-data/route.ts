@@ -3,7 +3,7 @@ import { getWordFrequency, getPosts, getTopicAnalysis } from '@/lib/data';
 
 export async function POST(request: Request) {
   try {
-    const { subreddits } = await request.json();
+    const { subreddits, removedWords } = await request.json();
 
     if (!Array.isArray(subreddits) || subreddits.length === 0) {
       return NextResponse.json(
@@ -18,7 +18,7 @@ export async function POST(request: Request) {
     // 2. Process the fetched data for different analyses
     const [wordData, topicData] = await Promise.all([
       getWordFrequency(posts),
-      getTopicAnalysis(posts)
+      getTopicAnalysis(posts, removedWords || [])
     ]);
 
     // 3. Return all data

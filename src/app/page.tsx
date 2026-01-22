@@ -3,6 +3,7 @@ import { useEffect, useState } from 'react';
 import Link from 'next/link';
 import { Settings } from 'lucide-react';
 import { useSubreddits } from '@/hooks/use-subreddits';
+import { useRemovedWords } from '@/hooks/use-removed-words';
 import { RedditTrendsDashboard } from '@/components/dashboard';
 import type { Post, WordCount, TopicAnalysisData } from '@/lib/types';
 import { Button } from '@/components/ui/button';
@@ -138,6 +139,7 @@ function DisclaimerDialog() {
 
 export default function Home() {
   const { subreddits, isLoaded } = useSubreddits();
+  const { removedWords, isLoaded: removedWordsLoaded } = useRemovedWords();
   const [wordData, setWordData] = useState<WordCount[] | null>(null);
   const [posts, setPosts] = useState<Post[] | null>(null);
   const [topicData, setTopicData] = useState<TopicAnalysisData[] | null>(null);
@@ -145,7 +147,7 @@ export default function Home() {
   const [error, setError] = useState<string | null>(null);
 
   useEffect(() => {
-    if (!isLoaded) return;
+    if (!isLoaded || !removedWordsLoaded) return;
 
     if (subreddits.length === 0) {
       setIsLoading(false);
@@ -165,7 +167,7 @@ export default function Home() {
         const response = await fetch('/api/reddit-data', {
           method: 'POST',
           headers: { 'Content-Type': 'application/json' },
-          body: JSON.stringify({ subreddits }),
+          body: JSON.stringify({ subreddits, removedWords }),
         });
 
         if (!response.ok) {
@@ -185,7 +187,7 @@ export default function Home() {
     };
 
     fetchData();
-  }, [subreddits, isLoaded]);
+  }, [subreddits, isLoaded, removedWords, removedWordsLoaded]);
 
   return (
     <main className="container mx-auto p-4 md:p-8">
@@ -199,9 +201,9 @@ export default function Home() {
         <DisclaimerDialog />
       </div>
 
-      {(isLoading || !isLoaded) && <DashboardSkeleton />}
+      {(isLoading || !isLoaded || !removedWordsLoaded) && <DashboardSkeleton />}
       
-      {isLoaded && error && (
+      {isLoaded && removedWordsLoaded && error && (
         <Card className="bg-destructive/10 border-destructive">
             <CardHeader>
                 <CardTitle className="text-destructive">An Error Occurred</CardTitle>
@@ -215,7 +217,7 @@ export default function Home() {
         </Card>
       )}
 
-      {isLoaded && !isLoading && !error && wordData && posts && topicData && (
+      {isLoaded && removedWordsLoaded && !isLoading && !error && wordData && posts && topicData && (
         <RedditTrendsDashboard 
           wordData={wordData}
           posts={posts}

@@ -243,12 +243,12 @@ export async function getPosts(subreddits: string[]): Promise<Post[]> {
 }
 
 
-function generateNgrams(text: string, n: number): string[] {
+function generateNgrams(text: string, n: number, customStopWords: Set<string> = STOP_WORDS): string[] {
   const words = text
     .toLowerCase()
     .replace(/[^\w\s']/g, ' ')
     .split(/\s+/)
-    .filter(word => word.length > 2 && !STOP_WORDS.has(word) && isNaN(parseInt(word)));
+    .filter(word => word.length > 2 && !customStopWords.has(word) && isNaN(parseInt(word)));
 
   const ngrams: string[] = [];
   for (let i = 0; i <= words.length - n; i++) {
@@ -261,13 +261,14 @@ function generateNgrams(text: string, n: number): string[] {
   return ngrams;
 }
 
-export async function getTopicAnalysis(posts: Post[]): Promise<TopicAnalysisData[]> {
+export async function getTopicAnalysis(posts: Post[], removedWords: string[] = []): Promise<TopicAnalysisData[]> {
     const comments = posts.filter(p => p.type === 'comment');
     if (comments.length === 0) {
         return [];
     }
 
     const authors = new Set(posts.map(p => p.author.toLowerCase()));
+    const allStopWords = new Set([...STOP_WORDS, ...removedWords.map(w => w.toLowerCase())]);
     
     const topicToCommentIds = new Map<string, Set<string>>();
     const topicToMentionCount = new Map<string, number>();
@@ -276,7 +277,7 @@ export async function getTopicAnalysis(posts: Post[]): Promise<TopicAnalysisData
         if (!comment.id) return;
         
         const text = cleanText(comment.content, authors);
-        const ngrams = [...generateNgrams(text, 2), ...generateNgrams(text, 3)];
+        const ngrams = [...generateNgrams(text, 2, allStopWords), ...generateNgrams(text, 3, allStopWords)];
         
         // Use a Set to only count each topic once per comment for the ranking
         const uniqueNgramsInComment = new Set(ngrams);
