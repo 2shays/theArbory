@@ -1,33 +1,44 @@
 'use client';
 
-import { useState, useMemo } from 'react';
+import { useState, useMemo, useEffect } from 'react';
 import type { WordCount } from '@/lib/types';
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@/components/ui/table';
 import { Input } from '@/components/ui/input';
 import { Button } from '@/components/ui/button';
-import { ArrowUpDown, PlusCircle } from 'lucide-react';
+import { ArrowUpDown, PlusCircle, Trash2, RotateCcw } from 'lucide-react';
 import { Switch } from './ui/switch';
 import { Label } from './ui/label';
 
 interface WordTableProps {
   data: WordCount[];
-  removedWords: string[];
-  onAddWord: (word: string) => void;
-  onRemoveWord: (word: string) => void;
+  initialRemovedWords: string[];
+  onUpdate: (newWords: string[]) => void;
 }
 
 type SortKey = keyof WordCount;
 type SortDirection = 'asc' | 'desc';
 
-export function WordTable({ data, removedWords, onAddWord, onRemoveWord }: WordTableProps) {
+export function WordTable({ data, initialRemovedWords, onUpdate }: WordTableProps) {
   const [filter, setFilter] = useState('');
   const [sortConfig, setSortConfig] = useState<{ key: SortKey; direction: SortDirection }>({
     key: 'count',
     direction: 'desc',
   });
   const [showRemovedOnly, setShowRemovedOnly] = useState(false);
+  const [stagedWords, setStagedWords] = useState(() => new Set(initialRemovedWords));
 
-  const removedWordsSet = useMemo(() => new Set(removedWords), [removedWords]);
+  // Keep staged words in sync if the initial prop changes
+  useEffect(() => {
+    setStagedWords(new Set(initialRemovedWords));
+  }, [initialRemovedWords]);
+
+  const hasPendingChanges = useMemo(() => {
+    if (stagedWords.size !== initialRemovedWords.length) return true;
+    for (const word of initialRemovedWords) {
+      if (!stagedWords.has(word)) return true;
+    }
+    return false;
+  }, [stagedWords, initialRemovedWords]);
 
   const sortedData = useMemo(() => {
     const dataToSort = [...data];
@@ -47,7 +58,7 @@ export function WordTable({ data, removedWords, onAddWord, onRemoveWord }: WordT
 
   const sortedAndFilteredData = useMemo(() => {
     if (showRemovedOnly) {
-      return sortedData.filter(item => removedWordsSet.has(item.word));
+      return sortedData.filter(item => stagedWords.has(item.word));
     }
     if (filter) {
       return sortedData.filter((item) =>
@@ -55,7 +66,7 @@ export function WordTable({ data, removedWords, onAddWord, onRemoveWord }: WordT
       );
     }
     return sortedData;
-  }, [sortedData, filter, removedWordsSet, showRemovedOnly]);
+  }, [sortedData, filter, stagedWords, showRemovedOnly]);
 
 
   const requestSort = (key: SortKey) => {
@@ -66,9 +77,29 @@ export function WordTable({ data, removedWords, onAddWord, onRemoveWord }: WordT
     setSortConfig({ key, direction });
   };
 
+  const handleToggleWord = (word: string) => {
+    setStagedWords(prev => {
+        const newSet = new Set(prev);
+        if (newSet.has(word)) {
+            newSet.delete(word);
+        } else {
+            newSet.add(word);
+        }
+        return newSet;
+    });
+  };
+
+  const handleApplyChanges = () => {
+    onUpdate(Array.from(stagedWords));
+  };
+  
+  const handleDiscardChanges = () => {
+    setStagedWords(new Set(initialRemovedWords));
+  };
+
   return (
     <div className="w-full space-y-4">
-      <div className="flex flex-col sm:flex-row gap-4 justify-between">
+      <div className="flex flex-col sm:flex-row gap-4 justify-between items-start sm:items-center">
         <Input
           placeholder="Filter words..."
           value={filter}
@@ -76,13 +107,24 @@ export function WordTable({ data, removedWords, onAddWord, onRemoveWord }: WordT
           className="max-w-sm"
           disabled={showRemovedOnly}
         />
-        <div className="flex items-center space-x-2">
-          <Switch
-            id="show-removed"
-            checked={showRemovedOnly}
-            onCheckedChange={setShowRemovedOnly}
-          />
-          <Label htmlFor="show-removed">Show removed words only</Label>
+        <div className="flex flex-col sm:flex-row items-start sm:items-center gap-4">
+          <div className="flex items-center space-x-2">
+            <Switch
+              id="show-removed"
+              checked={showRemovedOnly}
+              onCheckedChange={setShowRemovedOnly}
+            />
+            <Label htmlFor="show-removed">Show removed words only</Label>
+          </div>
+          {hasPendingChanges && (
+            <div className="flex items-center gap-2">
+                <Button onClick={handleApplyChanges}>Apply Changes</Button>
+                <Button variant="ghost" onClick={handleDiscardChanges}>
+                    <RotateCcw className="mr-2 h-4 w-4" />
+                    Discard
+                </Button>
+            </div>
+          )}
         </div>
       </div>
       <div className="rounded-md border">
@@ -107,17 +149,16 @@ export function WordTable({ data, removedWords, onAddWord, onRemoveWord }: WordT
           <TableBody>
             {sortedAndFilteredData.length > 0 ? (
               sortedAndFilteredData.map((item) => {
-                const isRemoved = removedWordsSet.has(item.word);
+                const isStagedForRemoval = stagedWords.has(item.word);
                 return (
-                  <TableRow key={item.word} data-state={isRemoved ? 'selected' : undefined} className={isRemoved ? "bg-muted/30" : ""}>
+                  <TableRow key={item.word} data-state={isStagedForRemoval ? 'selected' : undefined} className={isStagedForRemoval ? "bg-muted/30" : ""}>
                     <TableCell className="font-medium">{item.word}</TableCell>
                     <TableCell>{item.count}</TableCell>
                     <TableCell className="text-right">
-                      {isRemoved ? (
-                        <Button variant="ghost" size="sm" onClick={() => onAddWord(item.word)} aria-label={`Restore ${item.word}`}>
-                          <PlusCircle className="h-4 w-4" />
+                        <Button variant="ghost" size="sm" onClick={() => handleToggleWord(item.word)}>
+                            {isStagedForRemoval ? <PlusCircle className="mr-2 h-4 w-4" /> : <Trash2 className="mr-2 h-4 w-4" />}
+                            {isStagedForRemoval ? "Restore" : "Remove"}
                         </Button>
-                      ) : null}
                     </TableCell>
                   </TableRow>
                 )

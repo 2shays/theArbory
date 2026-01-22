@@ -19,7 +19,7 @@ interface RedditTrendsDashboardProps {
 
 export function RedditTrendsDashboard({ wordData, posts, subreddits, topicData }: RedditTrendsDashboardProps) {
   const [selectedWord, setSelectedWord] = useState<string | null>(null);
-  const { removedWords, addRemovedWord, removeRemovedWord, isLoaded: removedWordsLoaded } = useRemovedWords();
+  const { removedWords, setRemovedWords, isLoaded: removedWordsLoaded } = useRemovedWords();
 
   const filteredWordData = useMemo(() => {
     if (!removedWordsLoaded) return [];
@@ -32,13 +32,6 @@ export function RedditTrendsDashboard({ wordData, posts, subreddits, topicData }
   const handleWordClick = (word: string) => {
     setSelectedWord((prevWord) => (prevWord === word ? null : word));
   };
-
-  const handleRemoveWord = (word: string) => {
-    addRemovedWord(word);
-    if (selectedWord === word) {
-      setSelectedWord(null);
-    }
-  }
   
   const numPosts = posts.filter(p => p.type === 'post').length;
   const numComments = posts.filter(p => p.type === 'comment').length;
@@ -80,14 +73,13 @@ export function RedditTrendsDashboard({ wordData, posts, subreddits, topicData }
                       <BarChart className="h-5 w-5" />
                       <CardTitle>Most Frequent Words</CardTitle>
                   </div>
-                  <CardDescription>Top 20 words. Click a bar to highlight posts, use the tooltip to remove a word.</CardDescription>
+                  <CardDescription>Top 20 words. Click a bar to highlight posts in the feed.</CardDescription>
               </CardHeader>
               <CardContent className="h-[43rem]">
                   <WordChart 
                     data={topWords} 
                     onWordClick={handleWordClick} 
-                    selectedWord={selectedWord} 
-                    onRemoveWord={handleRemoveWord}
+                    selectedWord={selectedWord}
                   />
               </CardContent>
           </Card>
@@ -113,14 +105,13 @@ export function RedditTrendsDashboard({ wordData, posts, subreddits, topicData }
               <List className="h-5 w-5" />
               <CardTitle>Full Word Count Data</CardTitle>
             </div>
-            <CardDescription>A complete list of all unique words and their counts. You can remove or restore words here.</CardDescription>
+            <CardDescription>Manage the word list used for the chart above. Click 'Apply Changes' to update the dashboard.</CardDescription>
         </CardHeader>
         <CardContent>
             <WordTable 
               data={wordData} 
-              removedWords={removedWords}
-              onAddWord={removeRemovedWord}
-              onRemoveWord={addRemovedWord}
+              initialRemovedWords={removedWords}
+              onUpdate={setRemovedWords}
             />
         </CardContent>
       </Card>

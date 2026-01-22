@@ -4,7 +4,7 @@ import { useState, useEffect } from 'react';
 const STORAGE_KEY = 'reddit_trends_removed_words';
 
 export function useRemovedWords() {
-  const [removedWords, setRemovedWords] = useState<string[]>([]);
+  const [removedWords, setRemovedWordsState] = useState<string[]>([]);
   const [isLoaded, setIsLoaded] = useState(false);
 
   useEffect(() => {
@@ -20,30 +20,19 @@ export function useRemovedWords() {
       console.error('Error reading from localStorage', error);
       initialWords = [];
     }
-    setRemovedWords(initialWords);
+    setRemovedWordsState(initialWords);
     setIsLoaded(true);
   }, []);
 
-  const updateStorageAndState = (newWords: string[]) => {
+  const setRemovedWords = (newWords: string[]) => {
      try {
-        setRemovedWords(newWords);
-        window.localStorage.setItem(STORAGE_KEY, JSON.stringify(newWords));
+        const uniqueWords = [...new Set(newWords)]; // Ensure no duplicates
+        setRemovedWordsState(uniqueWords);
+        window.localStorage.setItem(STORAGE_KEY, JSON.stringify(uniqueWords));
       } catch (error) {
         console.error('Error writing to localStorage', error);
       }
   };
 
-  const addRemovedWord = (word: string) => {
-    const trimmedWord = word.trim();
-    if (trimmedWord && !removedWords.find(s => s.toLowerCase() === trimmedWord.toLowerCase())) {
-      updateStorageAndState([...removedWords, trimmedWord]);
-    }
-  };
-
-  const removeRemovedWord = (wordToRemove: string) => {
-    const newWords = removedWords.filter(s => s.toLowerCase() !== wordToRemove.toLowerCase());
-    updateStorageAndState(newWords);
-  };
-
-  return { removedWords, addRemovedWord, removeRemovedWord, isLoaded };
+  return { removedWords, setRemovedWords, isLoaded };
 }

@@ -1,16 +1,13 @@
 'use client';
 
-import { useState } from 'react';
 import type { WordCount } from '@/lib/types';
 import { Bar, BarChart, CartesianGrid, XAxis, YAxis, Tooltip, Cell } from 'recharts';
 import { ChartContainer } from '@/components/ui/chart';
-import { XCircle } from 'lucide-react';
 
 interface WordChartProps {
   data: WordCount[];
   onWordClick: (word: string) => void;
   selectedWord: string | null;
-  onRemoveWord: (word: string) => void;
 }
 
 const chartConfig = {
@@ -39,8 +36,7 @@ const CustomTooltip = ({ active, payload }: any) => {
 };
 
 const CustomBar = (props: any) => {
-    const { x, y, width, height, fill, payload, onRemoveWord, onWordClick } = props;
-    const [isHovered, setIsHovered] = useState(false);
+    const { x, y, width, height, fill, payload, onWordClick } = props;
 
     if (width <= 0) {
         return null;
@@ -51,8 +47,6 @@ const CustomBar = (props: any) => {
 
     return (
         <g
-            onMouseEnter={() => setIsHovered(true)}
-            onMouseLeave={() => setIsHovered(false)}
             onClick={() => onWordClick(payload.word)}
             className="cursor-pointer"
         >
@@ -73,27 +67,12 @@ const CustomBar = (props: any) => {
             >
                 {payload.word}
             </text>
-            {isHovered && (
-                <g 
-                    className="cursor-pointer" 
-                    onClick={(e) => {
-                        e.stopPropagation();
-                        onRemoveWord(payload.word);
-                    }}
-                >
-                    <XCircle 
-                        x={x + width - 20} 
-                        y={y + height / 2 - 8} 
-                        className="h-4 w-4 fill-background text-muted-foreground hover:text-destructive" 
-                    />
-                </g>
-            )}
         </g>
     );
 };
 
 
-export function WordChart({ data, onWordClick, selectedWord, onRemoveWord }: WordChartProps) {
+export function WordChart({ data, onWordClick, selectedWord }: WordChartProps) {
     if (!data || data.length === 0) {
         return (
             <div className="flex items-center justify-center h-full text-muted-foreground">
@@ -137,7 +116,7 @@ export function WordChart({ data, onWordClick, selectedWord, onRemoveWord }: Wor
         />
         <Bar 
           dataKey="count" 
-          shape={(props:any) => <CustomBar {...props} onRemoveWord={onRemoveWord} onWordClick={onWordClick} />}
+          shape={(props:any) => <CustomBar {...props} onWordClick={onWordClick} />}
         >
             {sortedData.map((entry) => (
                 <Cell 
