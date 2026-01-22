@@ -13,23 +13,28 @@ import { Badge } from './ui/badge';
 interface PostListProps {
   posts: Post[];
   highlightWord: string | null;
+  highlightTopic: string | null;
 }
 
-export function PostList({ posts, highlightWord }: PostListProps) {
+export function PostList({ posts, highlightWord, highlightTopic }: PostListProps) {
   const sortedPosts = useMemo(() => {
-    if (!highlightWord) {
+    const highlightTerm = highlightWord || highlightTopic;
+    if (!highlightTerm) {
       return posts;
     }
+
+    const term = highlightTerm.toLowerCase();
+
     const highlightedPosts = posts.filter(post => 
-        post.title.toLowerCase().includes(highlightWord.toLowerCase()) || 
-        post.content.toLowerCase().includes(highlightWord.toLowerCase())
+        post.title.toLowerCase().includes(term) || 
+        post.content.toLowerCase().includes(term)
     );
     const otherPosts = posts.filter(post => 
-        !post.title.toLowerCase().includes(highlightWord.toLowerCase()) && 
-        !post.content.toLowerCase().includes(highlightWord.toLowerCase())
+        !post.title.toLowerCase().includes(term) && 
+        !post.content.toLowerCase().includes(term)
     );
     return [...highlightedPosts, ...otherPosts];
-  }, [posts, highlightWord]);
+  }, [posts, highlightWord, highlightTopic]);
   
   if (!posts || posts.length === 0) {
     return (
@@ -39,13 +44,16 @@ export function PostList({ posts, highlightWord }: PostListProps) {
     );
   }
 
+  const highlightTerm = highlightWord || highlightTopic;
+
   return (
     <ScrollArea className="h-full">
         <div className="space-y-4 pr-4">
         {sortedPosts.map((post) => {
-            const isDimmed = highlightWord && 
-              !(post.title.toLowerCase().includes(highlightWord.toLowerCase()) || 
-              post.content.toLowerCase().includes(highlightWord.toLowerCase()));
+            const term = highlightTerm ? highlightTerm.toLowerCase() : null;
+            const isDimmed = term && 
+              !(post.title.toLowerCase().includes(term) || 
+              post.content.toLowerCase().includes(term));
 
             return (
                 <Card key={post.id} className={cn("transition-opacity", isDimmed && "opacity-40")}>

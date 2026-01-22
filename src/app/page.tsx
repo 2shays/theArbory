@@ -11,6 +11,7 @@ import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import { Skeleton } from '@/components/ui/skeleton';
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogTrigger } from '@/components/ui/dialog';
 import { ScrollArea } from '@/components/ui/scroll-area';
+import { getTopicAnalysis } from '@/lib/data';
 
 function DashboardSkeleton() {
     return (
@@ -143,31 +144,31 @@ export default function Home() {
   const [wordData, setWordData] = useState<WordCount[] | null>(null);
   const [posts, setPosts] = useState<Post[] | null>(null);
   const [topicData, setTopicData] = useState<TopicAnalysisData[] | null>(null);
-  const [isLoading, setIsLoading] = useState(true);
+  const [isFetchingPosts, setIsFetchingPosts] = useState(true);
+  const [isAnalyzingTopics, setIsAnalyzingTopics] = useState(false);
   const [error, setError] = useState<string | null>(null);
 
+  // Effect to fetch posts and word data when subreddits change
   useEffect(() => {
-    if (!isLoaded || !removedWordsLoaded) return;
+    if (!isLoaded) return;
 
     if (subreddits.length === 0) {
-      setIsLoading(false);
+      setIsFetchingPosts(false);
       setWordData([]);
       setPosts([]);
-      setTopicData([]);
       return;
     }
 
     const fetchData = async () => {
-      setIsLoading(true);
+      setIsFetchingPosts(true);
       setError(null);
       setWordData(null);
       setPosts(null);
-      setTopicData(null);
       try {
         const response = await fetch('/api/reddit-data', {
           method: 'POST',
           headers: { 'Content-Type': 'application/json' },
-          body: JSON.stringify({ subreddits, removedWords }),
+          body: JSON.stringify({ subreddits }),
         });
 
         if (!response.ok) {
@@ -178,16 +179,37 @@ export default function Home() {
         const data = await response.json();
         setWordData(data.wordData);
         setPosts(data.posts);
-        setTopicData(data.topicData);
       } catch (e: any) {
         setError(e.message);
       } finally {
-        setIsLoading(false);
+        setIsFetchingPosts(false);
       }
     };
 
     fetchData();
-  }, [subreddits, isLoaded, removedWords, removedWordsLoaded]);
+  }, [subreddits, isLoaded]);
+
+  // Effect to re-run topic analysis when posts or removed words change
+  useEffect(() => {
+    if (!posts || !removedWordsLoaded) return;
+
+    const analyzeTopics = async () => {
+        setIsAnalyzingTopics(true);
+        try {
+            const analysisResult = await getTopicAnalysis(posts, removedWords);
+            setTopicData(analysisResult);
+        } catch (e) {
+            console.error("Error during topic analysis:", e);
+            setTopicData([]); // Set to empty on error
+        } finally {
+            setIsAnalyzingTopics(false);
+        }
+    };
+
+    analyzeTopics();
+  }, [posts, removedWords, removedWordsLoaded]);
+  
+  const isLoading = isFetchingPosts || !removedWordsLoaded || (posts && posts.length > 0 && isAnalyzingTopics);
 
   return (
     <main className="container mx-auto p-4 md:p-8">
@@ -201,7 +223,7 @@ export default function Home() {
         <DisclaimerDialog />
       </div>
 
-      {(isLoading || !isLoaded || !removedWordsLoaded) && <DashboardSkeleton />}
+      {isLoading && <DashboardSkeleton />}
       
       {isLoaded && removedWordsLoaded && error && (
         <Card className="bg-destructive/10 border-destructive">
@@ -217,7 +239,7 @@ export default function Home() {
         </Card>
       )}
 
-      {isLoaded && removedWordsLoaded && !isLoading && !error && wordData && posts && topicData && (
+      {!isLoading && !error && wordData && posts && topicData && (
         <RedditTrendsDashboard 
           wordData={wordData}
           posts={posts}
