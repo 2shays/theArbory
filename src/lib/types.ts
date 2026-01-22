@@ -7,12 +7,12 @@ export type Post = {
   id: string;
   title: string;
   link: string;
-  author: string;
+  author?: string;
   updated: string;
   content: string;
   subreddit?: string;
   type: 'post' | 'comment';
-  sourceType: 'reddit' | 'external';
+  sourceType?: 'reddit' | 'external';
 };
 
 export type Subreddit = {

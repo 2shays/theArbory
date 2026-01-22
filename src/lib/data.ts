@@ -1,12 +1,8 @@
 
 import { type WordCount, type Post, type TopicAnalysisData } from './types';
+import { supabase } from './supabase';
 
-const EXTERNAL_FEEDS = [
-  { name: 'UNEP', url: 'https://www.unep.org/news-and-stories/rss.xml' },
-  { name: 'Grist', url: 'https://grist.org/feed/' },
-  { name: 'Inside Climate News', url: 'https://insideclimatenews.org/feed/' },
-  { name: 'The Guardian', url: 'https://www.theguardian.com/environment/rss' }
-];
+const HARDCODED_EXTERNAL_SOURCE_NAMES = ['UNEP', 'Grist', 'Inside Climate News', 'The Guardian'];
 
 // A simple list of common English stop words.
 const STOP_WORDS = new Set([
@@ -29,6 +25,7 @@ const STOP_WORDS = new Set([
 
 
 function decodeHtmlEntities(text: string): string {
+    if (!text) return '';
     // A more comprehensive list of HTML entities.
     const entities: [RegExp, string][] = [
         [/&lt;/g, '<'],
@@ -48,99 +45,12 @@ function decodeHtmlEntities(text: string): string {
 }
 
 function stripHtml(text: string): string {
+    if (!text) return '';
     return text.replace(/<[^>]*>/g, '');
 }
 
-async function fetchUrl(url: string): Promise<string> {
-    const response = await fetch(url, { next: { revalidate: 3600 } }); // Revalidate every hour
-    if (!response.ok) {
-        console.error(`Failed to fetch RSS feed from ${url}: ${response.statusText}`);
-        return ''; // Return empty string on error to not break Promise.all
-    }
-    return response.text();
-}
-
-function parsePosts(xmlText: string, subreddit: string, type: 'post' | 'comment', postLinkToExclude?: string): Post[] {
-    const entryRegex = /<entry>([\s\S]*?)<\/entry>/g;
-    const entries = [...xmlText.matchAll(entryRegex)].map(match => match[1]);
-
-    const posts: Post[] = entries.map(entry => {
-        const id = entry.match(/<id>([\s\S]*?)<\/id>/)?.[1] || '';
-        let title = entry.match(/<title>([\s\S]*?)<\/title>/)?.[1] || '';
-        const link = entry.match(/<link href="([^"]*)"/)?.[1] || '';
-        const authorWithPrefix = entry.match(/<author><name>([\s\S]*?)<\/name><\/author>/)?.[1] || 'N/A';
-        const author = authorWithPrefix.replace('/u/', '');
-        const updated = entry.match(/<updated>([\s\S]*?)<\/updated>/)?.[1] || '';
-        
-        const contentHtml = entry.match(/<content type="html">([\s\S]*?)<\/content>/)?.[1] || '';
-        const decodedContent = decodeHtmlEntities(contentHtml);
-        let content = stripHtml(decodedContent);
-
-        // Remove "submitted by /u/username" text which is often part of the content
-        content = content.replace(/submitted by\s*(\/u\/)?[\w-]+\s*/gi, '');
-        // Remove direct links to user profiles that might be in the content
-        content = content.replace(/https?:\/\/www\.reddit\.com\/user\/[\w-]+/gi, '');
-        
-        // Remove the author's name if it appears alone
-        if (author !== 'N/A') {
-             const authorRegex = new RegExp(`\\b${author.trim()}\\b`, 'gi');
-             content = content.replace(authorRegex, '');
-        }
-
-        // Remove [link] and [comments] artifacts
-        content = content
-            .replace(/\[link\]/g, '')
-            .replace(/\[comments\]/g, '')
-            .trim();
-        
-        // For both posts and comments, the title from the RSS feed can contain a
-        // prepended author string like "/u/username on ...". This should be removed
-        // using a generic regex, as the <author> tag for a comment entry refers
-        // to the comment author, not the post author in the title.
-        const genericAuthorInTitleRegex = /^\/?u\/[\w-]+\s+on\s+/i;
-        title = title.replace(genericAuthorInTitleRegex, '');
-
-
-        return { id, title: decodeHtmlEntities(title), link, author, updated, content, subreddit, type, sourceType: 'reddit' };
-    }).filter(post => {
-        if (!postLinkToExclude) return true;
-        // Normalize URLs by removing trailing slash before comparing
-        const normalizedPostLink = post.link.endsWith('/') ? post.link.slice(0, -1) : post.link;
-        const normalizedExcludeLink = postLinkToExclude.endsWith('/') ? postLinkToExclude.slice(0, -1) : postLinkToExclude;
-        return normalizedPostLink !== normalizedExcludeLink;
-    });
-
-    return posts;
-}
-
-function parseRssItems(xmlText: string, sourceName: string): Post[] {
-    const itemRegex = /<item>([\s\S]*?)<\/item>/g;
-    const items = [...xmlText.matchAll(itemRegex)].map(match => match[1]);
-
-    const posts: Post[] = items.map(item => {
-        const title = item.match(/<title>([\s\S]*?)<\/title>/)?.[1].replace(/<!\[CDATA\[(.*?)\]\]>/s, '$1') || '';
-        const link = item.match(/<link>([\s\S]*?)<\/link>/)?.[1] || '';
-        const updated = item.match(/<pubDate>([\s\S]*?)<\/pubDate>/)?.[1] || new Date().toISOString();
-        const author = item.match(/<dc:creator>([\s\S]*?)<\/dc:creator>/)?.[1].replace(/<!\[CDATA\[(.*?)\]\]>/s, '$1') || sourceName;
-        
-        let contentHtml = item.match(/<content:encoded>([\s\S]*?)<\/content:encoded>/)?.[1] 
-                         || item.match(/<description>([\s\S]*?)<\/description>/)?.[1] || '';
-        
-        contentHtml = contentHtml.replace(/<!\[CDATA\[([\s\S]*?)\]\]>/s, '$1');
-
-        const decodedContent = decodeHtmlEntities(contentHtml);
-        const content = stripHtml(decodedContent).substring(0, 500) + (stripHtml(decodedContent).length > 500 ? '...' : '');
-
-        const id = link || `${sourceName}-${title}-${updated}`;
-
-        return { id, title: decodeHtmlEntities(title), link, author, updated, content, subreddit: sourceName, type: 'post', sourceType: 'external' };
-    });
-
-    return posts;
-}
-
-
 function cleanText(text: string, authors: Set<string>): string {
+    if (!text) return '';
     let cleanedText = decodeHtmlEntities(text);
     cleanedText = stripHtml(cleanedText);
 
@@ -167,7 +77,7 @@ function cleanText(text: string, authors: Set<string>): string {
 export async function getWordFrequency(posts: Post[]): Promise<WordCount[]> {
     try {
         const allText = posts.map(p => `${p.title} ${p.content}`).join(' ');
-        const authors = new Set(posts.map(p => p.author.toLowerCase()));
+        const authors = new Set(posts.map(p => p.author?.toLowerCase() || ''));
 
         const cleanedText = cleanText(allText, authors);
         
@@ -196,51 +106,52 @@ export async function getWordFrequency(posts: Post[]): Promise<WordCount[]> {
 
 export async function getPosts(subreddits: string[]): Promise<Post[]> {
     try {
-        // 1. Fetch all hot posts from all specified subreddits
-        const postFeedUrls = subreddits.map(sub => ({ url: `https://www.reddit.com/r/${sub}/hot/.rss?limit=25`, subreddit: sub }));
-        
-        const postPromises = postFeedUrls.map(async ({ url, subreddit }) => {
-            const xmlText = await fetchUrl(url);
-            return xmlText ? parsePosts(xmlText, subreddit, 'post') : [];
-        });
+        const sourceNames = [...subreddits, ...HARDCODED_EXTERNAL_SOURCE_NAMES];
 
-        const postsBySubreddit = await Promise.all(postPromises);
-        const allPosts = postsBySubreddit.flat();
+        const { data: postsData, error } = await supabase
+            .from('posts')
+            .select(`
+                id,
+                title,
+                external_id,
+                published_at,
+                content,
+                type,
+                sources!inner (
+                    name,
+                    type
+                )
+            `)
+            .in('sources.name', sourceNames)
+            .order('published_at', { ascending: false })
+            .limit(500);
 
-        // 2. For each post, fetch its comments
-        const commentPromises = allPosts.map(async (post) => {
-            let commentRssUrl = post.link;
-            if (commentRssUrl.endsWith('/')) {
-                commentRssUrl = commentRssUrl.slice(0, -1);
+        if (error) {
+            console.error('Error fetching posts from Supabase:', error);
+            if (error.message.includes('relation "posts" does not exist') || error.message.includes('permission denied')) {
+                 console.error("Supabase error hint: This might be a Row Level Security (RLS) issue. Please ensure RLS is disabled for the 'posts' and 'sources' tables for anonymous read access, or that an appropriate policy is in place.");
             }
-            commentRssUrl += '.rss?limit=100'; // Get a good number of comments
+            return [];
+        }
 
-            const commentsXml = await fetchUrl(commentRssUrl);
-            // Pass the post link to the parser to exclude the original post from the comment list
-            return commentsXml ? parsePosts(commentsXml, post.subreddit || '', 'comment', post.link) : [];
-        });
+        if (!postsData) return [];
 
-        const commentsByPost = await Promise.all(commentPromises);
-        const allComments = commentsByPost.flat();
+        const mappedPosts: Post[] = postsData.map((p: any) => ({
+            id: p.id,
+            title: p.title || '',
+            link: p.external_id,
+            author: 'N/A', // Author data is not available in the provided schema
+            updated: p.published_at,
+            content: p.content || '',
+            subreddit: p.sources.name,
+            type: p.type === 'post' || p.type === 'comment' ? p.type : 'post',
+            sourceType: p.sources.type === 'reddit' || p.sources.type === 'external' ? p.sources.type : 'external',
+        }));
 
-        // 3. Fetch from external feeds
-        const externalFeedPromises = EXTERNAL_FEEDS.map(async (feed) => {
-            const xmlText = await fetchUrl(feed.url);
-            return xmlText ? parseRssItems(xmlText, feed.name) : [];
-        });
-
-        const externalPostsNested = await Promise.all(externalFeedPromises);
-        const allExternalPosts = externalPostsNested.flat();
-
-
-        // 4. Combine posts and comments, then sort by date
-        const combinedData = [...allPosts, ...allComments, ...allExternalPosts];
-        combinedData.sort((a, b) => new Date(b.updated).getTime() - new Date(a.updated).getTime());
-        
-        return combinedData;
+        return mappedPosts;
 
     } catch (error) {
-        console.error("Error processing RSS feeds for posts:", error);
+        console.error("Error processing Supabase request for posts:", error);
         return [];
     }
 }
@@ -270,7 +181,7 @@ export async function getTopicAnalysis(posts: Post[], removedWords: string[] = [
         return [];
     }
 
-    const authors = new Set(posts.map(p => p.author.toLowerCase()));
+    const authors = new Set(posts.map(p => p.author?.toLowerCase() || ''));
     const allStopWords = new Set([...STOP_WORDS, ...removedWords.map(w => w.toLowerCase())]);
     
     const topicToCommentIds = new Map<string, Set<string>>();
