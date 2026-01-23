@@ -139,7 +139,7 @@ function DisclaimerDialog() {
 
 
 export default function Home() {
-  const { subreddits, isLoaded } = useSubreddits();
+  const { subreddits, otherSources, isLoaded } = useSubreddits();
   const { removedWords, isLoaded: removedWordsLoaded } = useRemovedWords();
   const [wordData, setWordData] = useState<WordCount[] | null>(null);
   const [posts, setPosts] = useState<Post[] | null>(null);
@@ -152,13 +152,6 @@ export default function Home() {
   useEffect(() => {
     if (!isLoaded) return;
 
-    if (subreddits.length === 0) {
-      setIsFetchingPosts(false);
-      setWordData([]);
-      setPosts([]);
-      return;
-    }
-
     const fetchData = async () => {
       setIsFetchingPosts(true);
       setError(null);
@@ -168,7 +161,7 @@ export default function Home() {
         const response = await fetch('/api/reddit-data', {
           method: 'POST',
           headers: { 'Content-Type': 'application/json' },
-          body: JSON.stringify({ subreddits }),
+          body: JSON.stringify({}),
         });
 
         if (!response.ok) {
@@ -187,7 +180,7 @@ export default function Home() {
     };
 
     fetchData();
-  }, [subreddits, isLoaded]);
+  }, [isLoaded]);
 
   // Effect to re-run topic analysis when posts or removed words change
   useEffect(() => {
@@ -209,7 +202,7 @@ export default function Home() {
     analyzeTopics();
   }, [posts, removedWords, removedWordsLoaded]);
   
-  const isLoading = isFetchingPosts || !removedWordsLoaded || (posts && posts.length > 0 && isAnalyzingTopics);
+  const isLoading = !isLoaded || isFetchingPosts || !removedWordsLoaded || (posts && isAnalyzingTopics);
 
   return (
     <main className="container mx-auto p-4 md:p-8">
@@ -243,7 +236,8 @@ export default function Home() {
         <RedditTrendsDashboard 
           wordData={wordData}
           posts={posts}
-          subreddits={subreddits} 
+          subreddits={subreddits.map(s => s.name)} 
+          otherSources={otherSources.map(s => s.name)}
           topicData={topicData}
         />
       )}

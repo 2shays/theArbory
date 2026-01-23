@@ -5,10 +5,10 @@ import { useSubreddits } from '@/hooks/use-subreddits';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
-import { X, ArrowLeft } from 'lucide-react';
+import { X, ArrowLeft, Loader2 } from 'lucide-react';
 
 export default function ManageSubredditsPage() {
-  const { subreddits, addSubreddit, removeSubreddit, isLoaded } = useSubreddits();
+  const { subreddits, otherSources, addSubreddit, removeSubreddit, isLoaded } = useSubreddits();
   const [newSubreddit, setNewSubreddit] = useState('');
 
   const handleAdd = (e: React.FormEvent) => {
@@ -20,7 +20,11 @@ export default function ManageSubredditsPage() {
   };
   
   if (!isLoaded) {
-    return null; // Or a loading spinner
+    return (
+        <div className="flex justify-center items-center h-screen">
+            <Loader2 className="h-8 w-8 animate-spin" />
+        </div>
+    );
   }
 
   return (
@@ -34,7 +38,7 @@ export default function ManageSubredditsPage() {
       <Card>
         <CardHeader>
           <CardTitle>Manage Subreddits</CardTitle>
-          <CardDescription>Add or remove subreddits to include in your feed.</CardDescription>
+          <CardDescription>Add or remove subreddits to include in your feed. Changes are saved automatically to your database.</CardDescription>
         </CardHeader>
         <CardContent>
           <form onSubmit={handleAdd} className="flex gap-2 mb-6">
@@ -50,11 +54,11 @@ export default function ManageSubredditsPage() {
           {subreddits.length > 0 ? (
             <ul className="space-y-2">
               {subreddits.map((sub) => (
-                <li key={sub} className="flex items-center justify-between p-2 rounded-md border bg-card-foreground/5">
-                  <span>r/{sub}</span>
-                  <Button variant="ghost" size="icon" onClick={() => removeSubreddit(sub)}>
+                <li key={sub.id} className="flex items-center justify-between p-2 rounded-md border bg-card-foreground/5">
+                  <span>r/{sub.name}</span>
+                  <Button variant="ghost" size="icon" onClick={() => removeSubreddit(sub.name)}>
                     <X className="h-4 w-4" />
-                    <span className="sr-only">Remove r/{sub}</span>
+                    <span className="sr-only">Remove r/{sub.name}</span>
                   </Button>
                 </li>
               ))}
@@ -68,15 +72,18 @@ export default function ManageSubredditsPage() {
       <Card className="mt-8">
         <CardHeader>
           <CardTitle>Other News Sources</CardTitle>
-          <CardDescription>These RSS feeds are also included in the analysis and are hardcoded.</CardDescription>
+          <CardDescription>These RSS feeds are also included from your database.</CardDescription>
         </CardHeader>
         <CardContent>
-          <ul className="space-y-2">
-            <li className="flex items-center p-2 rounded-md border bg-card-foreground/5"><span>UNEP News & Stories</span></li>
-            <li className="flex items-center p-2 rounded-md border bg-card-foreground/5"><span>Grist</span></li>
-            <li className="flex items-center p-2 rounded-md border bg-card-foreground/5"><span>Inside Climate News</span></li>
-            <li className="flex items-center p-2 rounded-md border bg-card-foreground/5"><span>The Guardian</span></li>
-          </ul>
+           {otherSources.length > 0 ? (
+            <ul className="space-y-2">
+              {otherSources.map(source => (
+                  <li key={source.id} className="flex items-center p-2 rounded-md border bg-card-foreground/5"><span>{source.name}</span></li>
+              ))}
+            </ul>
+          ) : (
+             <p className="text-center text-muted-foreground py-4">No other sources found.</p>
+          )}
         </CardContent>
       </Card>
     </main>

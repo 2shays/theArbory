@@ -15,11 +15,6 @@ export type Post = {
   sourceType?: 'reddit' | 'external';
 };
 
-export type Subreddit = {
-    id: string;
-    name: string;
-}
-
 export type TopicAnalysisData = {
   topic: string;
   percentageOfComments: number;

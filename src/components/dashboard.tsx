@@ -9,15 +9,17 @@ import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/com
 import { Leaf, Rss, BarChart, List, HelpCircle } from 'lucide-react';
 import { TopicAnalysisChart } from './topic-analysis-chart';
 import { useRemovedWords } from '@/hooks/use-removed-words';
+import { Tabs, TabsContent, TabsList, TabsTrigger } from './ui/tabs';
 
 interface RedditTrendsDashboardProps {
   wordData: WordCount[];
   posts: Post[];
   subreddits: string[];
+  otherSources: string[];
   topicData: TopicAnalysisData[];
 }
 
-export function RedditTrendsDashboard({ wordData, posts, subreddits, topicData }: RedditTrendsDashboardProps) {
+export function RedditTrendsDashboard({ wordData, posts, subreddits, otherSources, topicData }: RedditTrendsDashboardProps) {
   const [selectedWord, setSelectedWord] = useState<string | null>(null);
   const [selectedTopic, setSelectedTopic] = useState<string | null>(null);
   const { removedWords, setRemovedWords, isLoaded: removedWordsLoaded } = useRemovedWords();
@@ -42,7 +44,7 @@ export function RedditTrendsDashboard({ wordData, posts, subreddits, topicData }
 
   const numPosts = posts.filter(p => p.type === 'post').length;
   const numComments = posts.filter(p => p.type === 'comment').length;
-  const numSources = subreddits.length + 4; // 4 hardcoded external feeds
+  const numSources = subreddits.length + otherSources.length;
 
   return (
     <div className="flex flex-col gap-8">
@@ -52,7 +54,7 @@ export function RedditTrendsDashboard({ wordData, posts, subreddits, topicData }
             <h1 className="text-4xl md:text-5xl font-bold font-headline tracking-tight">Reddit Trends</h1>
         </div>
         <p className="text-lg text-muted-foreground max-w-3xl">
-          Analyzing the top ~25 'hot' posts and their comment threads from the selected subreddits and news sources.
+          Analyzing the top posts and their comment threads from the selected subreddits and news sources.
         </p>
       </header>
       
@@ -79,40 +81,33 @@ export function RedditTrendsDashboard({ wordData, posts, subreddits, topicData }
 
         <div className="lg:col-span-1">
             <Card>
+              <Tabs defaultValue="words">
                 <CardHeader>
-                  <div className="flex items-center gap-2">
-                    <BarChart className="h-5 w-5" />
-                    <CardTitle>Frequent Words</CardTitle>
-                  </div>
-                  <CardDescription>Top 20 words. Click a bar to highlight posts.</CardDescription>
+                    <TabsList className="grid w-full grid-cols-2">
+                      <TabsTrigger value="words">Words</TabsTrigger>
+                      <TabsTrigger value="topics">Topics</TabsTrigger>
+                    </TabsList>
                 </CardHeader>
-                <CardContent className="h-[43rem]">
-                    <WordChart 
-                      data={topWords} 
-                      onWordClick={handleWordClick} 
-                      selectedWord={selectedWord}
-                    />
+                <CardContent className="h-[40rem]">
+                  <TabsContent value="words" className="h-full">
+                      <WordChart 
+                        data={topWords} 
+                        onWordClick={handleWordClick} 
+                        selectedWord={selectedWord}
+                      />
+                  </TabsContent>
+                  <TabsContent value="topics" className="h-full">
+                      <TopicAnalysisChart 
+                        data={topicData}
+                        onTopicClick={handleTopicClick}
+                        selectedTopic={selectedTopic}
+                      />
+                  </TabsContent>
                 </CardContent>
+              </Tabs>
             </Card>
         </div>
       </div>
-      
-      <Card>
-        <CardHeader>
-          <div className="flex items-center gap-2">
-            <HelpCircle className="h-5 w-5" />
-            <CardTitle>Topic Analysis</CardTitle>
-          </div>
-          <CardDescription>Top 10 topics found in comments. Click a bar to highlight posts.</CardDescription>
-        </CardHeader>
-        <CardContent className="h-96">
-            <TopicAnalysisChart 
-              data={topicData}
-              onTopicClick={handleTopicClick}
-              selectedTopic={selectedTopic}
-            />
-        </CardContent>
-      </Card>
 
       <Card>
         <CardHeader>

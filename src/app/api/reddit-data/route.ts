@@ -3,18 +3,11 @@ import { getWordFrequency, getPosts } from '@/lib/data';
 
 export async function POST(request: Request) {
   try {
-    // Note: removedWords is no longer needed here as topic analysis is on client
-    const { subreddits } = await request.json();
-
-    if (!Array.isArray(subreddits) || subreddits.length === 0) {
-      return NextResponse.json(
-        { error: 'Subreddits must be a non-empty array.' },
-        { status: 400 }
-      );
-    }
+    // The database is now the single source of truth, so we don't need to pass subreddits.
+    // const { subreddits } = await request.json();
 
     // 1. Fetch posts and comments once
-    const posts = await getPosts(subreddits);
+    const posts = await getPosts();
 
     // 2. Only get word frequency. Topic analysis is now on the client.
     const wordData = await getWordFrequency(posts);

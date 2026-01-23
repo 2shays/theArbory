@@ -1,50 +1,74 @@
 'use client';
-import { useState, useEffect } from 'react';
+import { useState, useEffect, useCallback } from 'react';
+import { supabase } from '@/lib/supabase';
 
-const STORAGE_KEY = 'reddit_trends_subreddits';
-const DEFAULT_SUBREDDITS = ['sustainability', 'Sustainable'];
+type SourceFromDB = {
+    id: string;
+    name: string;
+    type: 'reddit' | 'external';
+    url: string;
+}
 
 export function useSubreddits() {
-  const [subreddits, setSubreddits] = useState<string[]>([]);
+  const [sources, setSources] = useState<SourceFromDB[]>([]);
   const [isLoaded, setIsLoaded] = useState(false);
 
-  useEffect(() => {
-    let initialSubreddits: string[];
+  const fetchSources = useCallback(async () => {
+    // Don't set isLoaded to false here, to avoid screen flicker on re-fetch
     try {
-      const storedItems = window.localStorage.getItem(STORAGE_KEY);
-      if (storedItems) {
-        initialSubreddits = JSON.parse(storedItems);
-      } else {
-        initialSubreddits = DEFAULT_SUBREDDITS;
-      }
+      const { data, error } = await supabase.from('sources').select('*');
+      if (error) throw error;
+      setSources(data || []);
     } catch (error) {
-      console.error('Error reading from localStorage', error);
-      initialSubreddits = DEFAULT_SUBREDDITS;
+      console.error('Error fetching sources:', error);
+      setSources([]);
+    } finally {
+      setIsLoaded(true);
     }
-    setSubreddits(initialSubreddits);
-    setIsLoaded(true);
   }, []);
 
-  const updateStorageAndState = (newSubreddits: string[]) => {
-     try {
-        setSubreddits(newSubreddits);
-        window.localStorage.setItem(STORAGE_KEY, JSON.stringify(newSubreddits));
-      } catch (error) {
-        console.error('Error writing to localStorage', error);
-      }
-  };
+  useEffect(() => {
+    fetchSources();
+  }, [fetchSources]);
 
-  const addSubreddit = (subreddit: string) => {
-    const trimmedSubreddit = subreddit.trim().replace(/^r\//i, '');
-    if (trimmedSubreddit && !subreddits.find(s => s.toLowerCase() === trimmedSubreddit.toLowerCase())) {
-      updateStorageAndState([...subreddits, trimmedSubreddit]);
+  const addSubreddit = async (name: string) => {
+    const trimmedName = name.trim().replace(/^r\//i, '');
+    if (!trimmedName || sources.find(s => s.name.toLowerCase() === trimmedName.toLowerCase())) {
+      console.log('Subreddit already exists or is empty.');
+      return;
+    }
+
+    try {
+        const { error } = await supabase.from('sources').insert({
+            name: trimmedName,
+            type: 'reddit',
+            url: `https://www.reddit.com/r/${trimmedName}/.rss`
+        });
+        if (error) throw error;
+        await fetchSources();
+    } catch (error) {
+        console.error('Error adding subreddit:', error);
     }
   };
 
-  const removeSubreddit = (subredditToRemove: string) => {
-    const newSubreddits = subreddits.filter(s => s.toLowerCase() !== subredditToRemove.toLowerCase());
-    updateStorageAndState(newSubreddits);
-  };
+  const removeSubreddit = async (name: string) => {
+    const sourceToRemove = sources.find(s => s.name.toLowerCase() === name.toLowerCase() && s.type === 'reddit');
+    if (!sourceToRemove) {
+      console.error('Could not find subreddit to remove.');
+      return;
+    }
 
-  return { subreddits, addSubreddit, removeSubreddit, isLoaded };
+    try {
+        const { error } = await supabase.from('sources').delete().eq('id', sourceToRemove.id);
+        if (error) throw error;
+        await fetchSources();
+    } catch (error) {
+        console.error('Error removing subreddit:', error);
+    }
+  };
+  
+  const subreddits = sources.filter(s => s.type === 'reddit');
+  const otherSources = sources.filter(s => s.type === 'external');
+
+  return { subreddits, otherSources, addSubreddit, removeSubreddit, isLoaded };
 }

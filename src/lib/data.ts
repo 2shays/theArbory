@@ -104,9 +104,8 @@ export async function getWordFrequency(posts: Post[]): Promise<WordCount[]> {
     }
 }
 
-export async function getPosts(subreddits: string[]): Promise<Post[]> {
+export async function getPosts(): Promise<Post[]> {
     try {
-        // FOR DEBUGGING: Fetch all sources to verify connection and data.
         const { data: sourcesData, error: sourcesError } = await supabase
             .from('sources')
             .select('id, name, type');
@@ -126,12 +125,11 @@ export async function getPosts(subreddits: string[]): Promise<Post[]> {
 
         const sourcesMap = new Map(sourcesData.map(s => [s.id, { name: s.name, type: s.type }]));
 
-        // FOR DEBUGGING: Fetch all recent posts to verify connection and data.
         const { data: postsData, error: postsError } = await supabase
             .from('posts')
             .select('id, title, external_id, published_at, content, type, source_id')
             .order('published_at', { ascending: false })
-            .limit(500);
+            .limit(100);
 
         if (postsError) {
             console.error('Error fetching posts from Supabase:', postsError);
