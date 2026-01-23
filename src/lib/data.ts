@@ -20,7 +20,7 @@ const STOP_WORDS = new Set([
   'we\'ve', 'were', 'weren\'t', 'what', 'what\'s', 'when', 'when\'s', 'where', 'where\'s', 'which', 'while', 'who',
   'who\'s', 'whom', 'why', 'why\'s', 'with', 'won\'t', 'would', 'wouldn\'t', 'www', 'you', 'you\'d', 'you\'ll',
   'you\'re', 'you\'ve', 'your', 'yours', 'yourself', 'yourselves', 'https', 'http', 'reddit', 'comments', 'post', 'posts',
-  'deleted', 'removed', 'link', 'submitted', 'amp'
+  'deleted', 'removed', 'link', 'submitted', 'amp', 'preview', 'redd'
 ]);
 
 
@@ -106,13 +106,10 @@ export async function getWordFrequency(posts: Post[]): Promise<WordCount[]> {
 
 export async function getPosts(subreddits: string[]): Promise<Post[]> {
     try {
-        const sourceNames = [...subreddits, ...HARDCODED_EXTERNAL_SOURCE_NAMES];
-
-        // 1. Get source IDs and info
+        // FOR DEBUGGING: Fetch all sources to verify connection and data.
         const { data: sourcesData, error: sourcesError } = await supabase
             .from('sources')
-            .select('id, name, type')
-            .in('name', sourceNames);
+            .select('id, name, type');
 
         if (sourcesError) {
             console.error('Error fetching sources from Supabase:', sourcesError);
@@ -123,18 +120,16 @@ export async function getPosts(subreddits: string[]): Promise<Post[]> {
         }
         
         if (!sourcesData || sourcesData.length === 0) {
-            console.warn(`Supabase query for sources returned no data for names: [${sourceNames.join(', ')}]. Please check two things: 1. The 'sources' table contains rows with these exact names. 2. RLS is disabled for the 'sources' table.`);
+            console.warn(`Supabase query for sources returned no data. Please check that the 'sources' table is populated.`);
             return [];
         }
 
-        const sourceIds = sourcesData.map(s => s.id);
         const sourcesMap = new Map(sourcesData.map(s => [s.id, { name: s.name, type: s.type }]));
 
-        // 2. Get posts using source IDs
+        // FOR DEBUGGING: Fetch all recent posts to verify connection and data.
         const { data: postsData, error: postsError } = await supabase
             .from('posts')
             .select('id, title, external_id, published_at, content, type, source_id')
-            .in('source_id', sourceIds)
             .order('published_at', { ascending: false })
             .limit(500);
 
@@ -147,8 +142,7 @@ export async function getPosts(subreddits: string[]): Promise<Post[]> {
         }
         
         if (!postsData || postsData.length === 0) {
-            // This is less likely if the sources query worked, but still possible.
-            console.warn("Supabase query returned sources but no corresponding posts. Check the 'posts' table to ensure data exists for the fetched source IDs.");
+            console.warn("Supabase query returned no posts. Please check that the 'posts' table is populated.");
             return [];
         }
 
