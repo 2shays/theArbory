@@ -106,9 +106,10 @@ export async function getWordFrequency(posts: Post[]): Promise<WordCount[]> {
 
 export async function getPosts(): Promise<Post[]> {
     try {
+        // 1. Fetch all sources to map them to posts and comments
         const { data: sourcesData, error: sourcesError } = await supabase
             .from('sources')
-            .select('id, name, type');
+            .select('id, name, type, url');
 
         if (sourcesError) {
             console.error('Error fetching sources from Supabase:', sourcesError.message || sourcesError);
@@ -119,50 +120,91 @@ export async function getPosts(): Promise<Post[]> {
         }
         
         if (!sourcesData || sourcesData.length === 0) {
-            console.warn(`Supabase query for sources returned no data. Please check that the 'sources' table is populated.`);
+            console.warn(`Supabase query for 'sources' returned no data. Please ensure the table is populated.`);
             return [];
         }
 
-        const sourcesMap = new Map(sourcesData.map(s => [s.id, { name: s.name, type: s.type }]));
+        const sourcesMap = new Map(sourcesData.map(s => [s.id, { name: s.name, type: s.type, url: s.url }]));
 
+        // 2. Fetch recent posts
         const { data: postsData, error: postsError } = await supabase
             .from('posts')
-            .select('id, title, external_id, published_at, content, type, source_id')
+            .select('id, title, external_id, published_at, content, source_id')
             .order('published_at', { ascending: false })
-            .limit(100);
+            .limit(25);
 
         if (postsError) {
             console.error('Error fetching posts from Supabase:', postsError.message || postsError);
-             if (postsError.message.includes("permission denied")) {
+            if (postsError.message.includes("permission denied")) {
                 console.error("Supabase hint: This error suggests RLS is enabled on the 'posts' table. Please disable it.");
             }
             return [];
         }
         
-        if (!postsData || postsData.length === 0) {
-            console.warn("Supabase query returned no posts. Please check that the 'posts' table is populated.");
-            return [];
-        }
-
-        const mappedPosts: Post[] = postsData.map((p: any) => {
+        const postsMap = new Map((postsData || []).map((p: any) => [p.id, { title: p.title, source_id: p.source_id }]));
+        
+        const mappedPosts: Post[] = (postsData || []).map((p: any) => {
             const sourceInfo = sourcesMap.get(p.source_id);
+            const link = sourceInfo?.type === 'reddit' ? `https://www.reddit.com${p.external_id}` : p.external_id;
             return {
                 id: p.id,
-                title: p.title || '',
-                link: p.external_id,
-                author: 'N/A', // Author data is not available in the provided schema
+                title: p.title || 'Untitled Post',
+                link: link,
+                author: 'N/A',
                 updated: p.published_at,
                 content: p.content || '',
                 subreddit: sourceInfo?.name,
-                type: p.type === 'post' || p.type === 'comment' ? p.type : 'post',
-                sourceType: sourceInfo?.type === 'reddit' || sourceInfo?.type === 'external' ? sourceInfo.type : 'external',
+                type: 'post',
+                sourceType: sourceInfo?.type as ('reddit' | 'external'),
             };
         });
 
-        return mappedPosts;
+        // 3. Fetch recent comments for the posts we've just fetched
+        const postIds = (postsData || []).map(p => p.id);
+        const mappedComments: Post[] = [];
+
+        if (postIds.length > 0) {
+            const { data: commentsData, error: commentsError } = await supabase
+                .from('comments')
+                .select('id, post_id, external_id, content, author, published_at')
+                .in('post_id', postIds)
+                .order('published_at', { ascending: false });
+
+            if (commentsError) {
+                console.error('Error fetching comments from Supabase:', commentsError.message || commentsError);
+                if (commentsError.message.includes("permission denied")) {
+                    console.error("Supabase hint: This error suggests RLS is enabled on the 'comments' table. Please disable it.");
+                }
+            } else if (commentsData) {
+                commentsData.forEach((c: any) => {
+                    const parentPost = postsMap.get(c.post_id);
+                    if (parentPost) {
+                        const sourceInfo = sourcesMap.get(parentPost.source_id);
+                        const link = sourceInfo?.type === 'reddit' ? `https://www.reddit.com${c.external_id}` : c.external_id;
+                        mappedComments.push({
+                            id: c.id,
+                            title: `Comment in: "${parentPost.title}"`,
+                            link: link,
+                            author: c.author || 'N/A',
+                            updated: c.published_at,
+                            content: c.content || '',
+                            subreddit: sourceInfo?.name,
+                            type: 'comment',
+                            sourceType: sourceInfo?.type as ('reddit' | 'external'),
+                        });
+                    }
+                });
+            }
+        }
+        
+        // 4. Combine, sort, and return
+        const combinedData = [...mappedPosts, ...mappedComments];
+        combinedData.sort((a, b) => new Date(b.updated).getTime() - new Date(a.updated).getTime());
+
+        return combinedData;
 
     } catch (error: any) {
-        console.error("Error processing Supabase request for posts:", error.message || error);
+        console.error("An unexpected error occurred in getPosts:", error.message || error);
         return [];
     }
 }
