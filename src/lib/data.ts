@@ -111,7 +111,7 @@ export async function getPosts(): Promise<Post[]> {
             .select('id, name, type');
 
         if (sourcesError) {
-            console.error('Error fetching sources from Supabase:', sourcesError);
+            console.error('Error fetching sources from Supabase:', sourcesError.message || sourcesError);
             if (sourcesError.message.includes("permission denied")) {
                 console.error("Supabase hint: This error suggests RLS is enabled on the 'sources' table. Please disable it.");
             }
@@ -132,7 +132,7 @@ export async function getPosts(): Promise<Post[]> {
             .limit(100);
 
         if (postsError) {
-            console.error('Error fetching posts from Supabase:', postsError);
+            console.error('Error fetching posts from Supabase:', postsError.message || postsError);
              if (postsError.message.includes("permission denied")) {
                 console.error("Supabase hint: This error suggests RLS is enabled on the 'posts' table. Please disable it.");
             }
@@ -161,8 +161,8 @@ export async function getPosts(): Promise<Post[]> {
 
         return mappedPosts;
 
-    } catch (error) {
-        console.error("Error processing Supabase request for posts:", error);
+    } catch (error: any) {
+        console.error("Error processing Supabase request for posts:", error.message || error);
         return [];
     }
 }

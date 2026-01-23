@@ -19,8 +19,8 @@ export function useSubreddits() {
       const { data, error } = await supabase.from('sources').select('*');
       if (error) throw error;
       setSources(data || []);
-    } catch (error) {
-      console.error('Error fetching sources:', error);
+    } catch (error: any) {
+      console.error('Error fetching sources:', error.message || error);
       setSources([]);
     } finally {
       setIsLoaded(true);
@@ -46,8 +46,8 @@ export function useSubreddits() {
         });
         if (error) throw error;
         await fetchSources();
-    } catch (error) {
-        console.error('Error adding subreddit:', error);
+    } catch (error: any) {
+        console.error('Error adding subreddit:', error.message || error);
     }
   };
 
@@ -62,8 +62,8 @@ export function useSubreddits() {
         const { error } = await supabase.from('sources').delete().eq('id', sourceToRemove.id);
         if (error) throw error;
         await fetchSources();
-    } catch (error) {
-        console.error('Error removing subreddit:', error);
+    } catch (error: any) {
+        console.error('Error removing subreddit:', error.message || error);
     }
   };
   
