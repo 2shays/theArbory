@@ -9,6 +9,14 @@ type SourceFromDB = {
     url: string;
 }
 
+const hardcodedOtherSources: SourceFromDB[] = [
+    { id: 'ext-unep', name: 'UNEP', type: 'external', url: '' },
+    { id: 'ext-grist', name: 'Grist', type: 'external', url: '' },
+    { id: 'ext-icn', name: 'Inside Climate News', type: 'external', url: '' },
+    { id: 'ext-guardian', name: 'The Guardian', type: 'external', url: '' },
+];
+
+
 export function useSubreddits() {
   const [sources, setSources] = useState<SourceFromDB[]>([]);
   const [isLoaded, setIsLoaded] = useState(false);
@@ -24,7 +32,7 @@ export function useSubreddits() {
       const data = await response.json();
       setSources(data || []);
     } catch (error: any) {
-      console.error('Error fetching sources:', error.message);
+      console.error('Error fetching sources:', error.message || error);
       toast({
         variant: 'destructive',
         title: 'Failed to load sources',
@@ -107,7 +115,15 @@ export function useSubreddits() {
   };
   
   const subreddits = sources.filter(s => s.type === 'reddit');
-  const otherSources = sources.filter(s => s.type === 'external');
+  
+  // Combine sources from DB with hardcoded list, preventing duplicates.
+  const dbOtherSources = sources.filter(s => s.type === 'external');
+  const dbOtherSourceNames = new Set(dbOtherSources.map(s => s.name));
+  const otherSources = [
+    ...dbOtherSources,
+    ...hardcodedOtherSources.filter(hs => !dbOtherSourceNames.has(hs.name))
+  ];
+
 
   return { subreddits, otherSources, addSubreddit, removeSubreddit, isLoaded };
 }
