@@ -128,13 +128,16 @@ export async function getPosts(subreddits: string[]): Promise<Post[]> {
 
         if (error) {
             console.error('Error fetching posts from Supabase:', error);
-            if (error.message.includes('relation "posts" does not exist') || error.message.includes('permission denied')) {
-                 console.error("Supabase error hint: This might be a Row Level Security (RLS) issue. Please ensure RLS is disabled for the 'posts' and 'sources' tables for anonymous read access, or that an appropriate policy is in place.");
+            if (error.message.includes("invalid JWT")) {
+                 console.error("Supabase error hint: This is often caused by an incorrect or expired Supabase URL or anon key. Please verify your .env file.");
             }
             return [];
         }
-
-        if (!postsData) return [];
+        
+        if (!postsData || postsData.length === 0) {
+            console.warn("Supabase query returned no data. This is likely due to Row Level Security (RLS) being enabled. Please check your Supabase dashboard and either disable RLS for the 'posts' and 'sources' tables or create a policy that allows anonymous read access.");
+            return [];
+        }
 
         const mappedPosts: Post[] = postsData.map((p: any) => ({
             id: p.id,
