@@ -108,48 +108,64 @@ export async function getPosts(subreddits: string[]): Promise<Post[]> {
     try {
         const sourceNames = [...subreddits, ...HARDCODED_EXTERNAL_SOURCE_NAMES];
 
-        const { data: postsData, error } = await supabase
+        // 1. Get source IDs and info
+        const { data: sourcesData, error: sourcesError } = await supabase
+            .from('sources')
+            .select('id, name, type')
+            .in('name', sourceNames);
+
+        if (sourcesError) {
+            console.error('Error fetching sources from Supabase:', sourcesError);
+            if (sourcesError.message.includes("permission denied")) {
+                console.error("Supabase hint: This error suggests RLS is enabled on the 'sources' table. Please disable it.");
+            }
+            return [];
+        }
+        
+        if (!sourcesData || sourcesData.length === 0) {
+            console.warn(`Supabase query for sources returned no data for names: [${sourceNames.join(', ')}]. Please check two things: 1. The 'sources' table contains rows with these exact names. 2. RLS is disabled for the 'sources' table.`);
+            return [];
+        }
+
+        const sourceIds = sourcesData.map(s => s.id);
+        const sourcesMap = new Map(sourcesData.map(s => [s.id, { name: s.name, type: s.type }]));
+
+        // 2. Get posts using source IDs
+        const { data: postsData, error: postsError } = await supabase
             .from('posts')
-            .select(`
-                id,
-                title,
-                external_id,
-                published_at,
-                content,
-                type,
-                sources!inner (
-                    name,
-                    type
-                )
-            `)
-            .in('sources.name', sourceNames)
+            .select('id, title, external_id, published_at, content, type, source_id')
+            .in('source_id', sourceIds)
             .order('published_at', { ascending: false })
             .limit(500);
 
-        if (error) {
-            console.error('Error fetching posts from Supabase:', error);
-            if (error.message.includes("invalid JWT")) {
-                 console.error("Supabase error hint: This is often caused by an incorrect or expired Supabase URL or anon key. Please verify your .env file.");
+        if (postsError) {
+            console.error('Error fetching posts from Supabase:', postsError);
+             if (postsError.message.includes("permission denied")) {
+                console.error("Supabase hint: This error suggests RLS is enabled on the 'posts' table. Please disable it.");
             }
             return [];
         }
         
         if (!postsData || postsData.length === 0) {
-            console.warn("Supabase query returned no data. This is likely due to Row Level Security (RLS) being enabled. Please check your Supabase dashboard and either disable RLS for the 'posts' and 'sources' tables or create a policy that allows anonymous read access.");
+            // This is less likely if the sources query worked, but still possible.
+            console.warn("Supabase query returned sources but no corresponding posts. Check the 'posts' table to ensure data exists for the fetched source IDs.");
             return [];
         }
 
-        const mappedPosts: Post[] = postsData.map((p: any) => ({
-            id: p.id,
-            title: p.title || '',
-            link: p.external_id,
-            author: 'N/A', // Author data is not available in the provided schema
-            updated: p.published_at,
-            content: p.content || '',
-            subreddit: p.sources.name,
-            type: p.type === 'post' || p.type === 'comment' ? p.type : 'post',
-            sourceType: p.sources.type === 'reddit' || p.sources.type === 'external' ? p.sources.type : 'external',
-        }));
+        const mappedPosts: Post[] = postsData.map((p: any) => {
+            const sourceInfo = sourcesMap.get(p.source_id);
+            return {
+                id: p.id,
+                title: p.title || '',
+                link: p.external_id,
+                author: 'N/A', // Author data is not available in the provided schema
+                updated: p.published_at,
+                content: p.content || '',
+                subreddit: sourceInfo?.name,
+                type: p.type === 'post' || p.type === 'comment' ? p.type : 'post',
+                sourceType: sourceInfo?.type === 'reddit' || sourceInfo?.type === 'external' ? sourceInfo.type : 'external',
+            };
+        });
 
         return mappedPosts;
 
