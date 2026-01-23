@@ -2,8 +2,6 @@
 import { type WordCount, type Post, type TopicAnalysisData } from './types';
 import { supabase } from './supabase';
 
-const HARDCODED_EXTERNAL_SOURCE_NAMES = ['UNEP', 'Grist', 'Inside Climate News', 'The Guardian'];
-
 // A simple list of common English stop words.
 const STOP_WORDS = new Set([
   'a', 'about', 'above', 'after', 'again', 'against', 'all', 'am', 'an', 'and', 'any', 'are', 'aren\'t', 'as', 'at',
