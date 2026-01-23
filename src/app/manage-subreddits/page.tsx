@@ -56,7 +56,7 @@ export default function ManageSubredditsPage() {
               {subreddits.map((sub) => (
                 <li key={sub.id} className="flex items-center justify-between p-2 rounded-md border bg-card-foreground/5">
                   <span>r/{sub.name}</span>
-                  <Button variant="ghost" size="icon" onClick={() => removeSubreddit(sub.name)}>
+                  <Button variant="ghost" size="icon" onClick={() => removeSubreddit(sub.id)}>
                     <X className="h-4 w-4" />
                     <span className="sr-only">Remove r/{sub.name}</span>
                   </Button>

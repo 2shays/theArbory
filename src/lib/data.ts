@@ -188,6 +188,7 @@ function generateNgrams(text: string, n: number, customStopWords: Set<string> = 
 
 export async function getTopicAnalysis(posts: Post[], removedWords: string[] = []): Promise<TopicAnalysisData[]> {
     const comments = posts.filter(p => p.type === 'comment');
+    console.log(`[Topic Analysis] Found ${comments.length} comments to analyze.`);
     if (comments.length === 0) {
         return [];
     }

@@ -1,6 +1,6 @@
 'use client';
 import { useState, useEffect, useCallback } from 'react';
-import { supabase } from '@/lib/supabase';
+import { useToast } from './use-toast';
 
 type SourceFromDB = {
     id: string;
@@ -12,20 +12,29 @@ type SourceFromDB = {
 export function useSubreddits() {
   const [sources, setSources] = useState<SourceFromDB[]>([]);
   const [isLoaded, setIsLoaded] = useState(false);
+  const { toast } = useToast();
 
   const fetchSources = useCallback(async () => {
-    // Don't set isLoaded to false here, to avoid screen flicker on re-fetch
     try {
-      const { data, error } = await supabase.from('sources').select('*');
-      if (error) throw error;
+      const response = await fetch('/api/sources');
+      if (!response.ok) {
+        const errorData = await response.json();
+        throw new Error(errorData.error || 'Failed to fetch sources');
+      }
+      const data = await response.json();
       setSources(data || []);
     } catch (error: any) {
-      console.error('Error fetching sources:', error.message || error);
+      console.error('Error fetching sources:', error.message);
+      toast({
+        variant: 'destructive',
+        title: 'Failed to load sources',
+        description: error.message,
+      });
       setSources([]);
     } finally {
       setIsLoaded(true);
     }
-  }, []);
+  }, [toast]);
 
   useEffect(() => {
     fetchSources();
@@ -33,37 +42,67 @@ export function useSubreddits() {
 
   const addSubreddit = async (name: string) => {
     const trimmedName = name.trim().replace(/^r\//i, '');
-    if (!trimmedName || sources.find(s => s.name.toLowerCase() === trimmedName.toLowerCase())) {
-      console.log('Subreddit already exists or is empty.');
+    if (!trimmedName) {
+      toast({
+          variant: 'destructive',
+          title: 'Invalid Subreddit',
+          description: 'Subreddit name cannot be empty.',
+      });
       return;
     }
 
     try {
-        const { error } = await supabase.from('sources').insert({
-            name: trimmedName,
-            type: 'reddit',
-            url: `https://www.reddit.com/r/${trimmedName}/.rss`
+        const response = await fetch('/api/sources', {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify({ name: trimmedName }),
         });
-        if (error) throw error;
-        await fetchSources();
+
+        if (!response.ok) {
+            const errorData = await response.json();
+            throw new Error(errorData.error || 'Failed to add subreddit');
+        }
+        
+        toast({
+            title: 'Subreddit Added',
+            description: `r/${trimmedName} has been added to your sources.`,
+        });
+        await fetchSources(); // Refresh the list
     } catch (error: any) {
-        console.error('Error adding subreddit:', error.message || error);
+        console.error('Error adding subreddit:', error.message);
+        toast({
+            variant: 'destructive',
+            title: 'Error Adding Subreddit',
+            description: error.message,
+        });
     }
   };
 
-  const removeSubreddit = async (name: string) => {
-    const sourceToRemove = sources.find(s => s.name.toLowerCase() === name.toLowerCase() && s.type === 'reddit');
-    if (!sourceToRemove) {
-      console.error('Could not find subreddit to remove.');
-      return;
-    }
-
+  const removeSubreddit = async (id: string) => {
     try {
-        const { error } = await supabase.from('sources').delete().eq('id', sourceToRemove.id);
-        if (error) throw error;
-        await fetchSources();
+        const response = await fetch('/api/sources', {
+            method: 'DELETE',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify({ id }),
+        });
+
+        if (!response.ok) {
+             const errorData = await response.json();
+            throw new Error(errorData.error || 'Failed to remove source');
+        }
+
+        toast({
+            title: 'Subreddit Removed',
+            description: 'The source has been removed.',
+        });
+        await fetchSources(); // Refresh the list
     } catch (error: any) {
-        console.error('Error removing subreddit:', error.message || error);
+        console.error('Error removing subreddit:', error.message);
+        toast({
+            variant: 'destructive',
+            title: 'Error Removing Subreddit',
+            description: error.message,
+        });
     }
   };
   
