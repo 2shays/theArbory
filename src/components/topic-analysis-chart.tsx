@@ -11,8 +11,8 @@ interface TopicAnalysisChartProps {
 }
 
 const chartConfig = {
-  percentageOfComments: {
-    label: "% of Comments",
+  mentions: {
+    label: "Total Mentions",
     color: "hsl(var(--chart-2))",
   },
 } satisfies ChartConfig;
@@ -62,7 +62,7 @@ export function TopicAnalysisChart({ data, onTopicClick, selectedTopic }: TopicA
     );
   }
 
-  const sortedData = [...data].sort((a, b) => b.percentageOfComments - a.percentageOfComments);
+  const sortedData = [...data].sort((a, b) => b.mentions - a.mentions);
 
   return (
     <ChartContainer config={chartConfig} className="w-full h-full">
@@ -88,7 +88,7 @@ export function TopicAnalysisChart({ data, onTopicClick, selectedTopic }: TopicA
           axisLine={false}
           tickMargin={8}
           tick={{ fill: 'hsl(var(--foreground))', fontSize: 12 }}
-          tickFormatter={(value) => `${value}%`}
+          allowDecimals={false}
         />
         <Tooltip
           cursor={{ fill: 'hsl(var(--muted))' }}
@@ -97,15 +97,15 @@ export function TopicAnalysisChart({ data, onTopicClick, selectedTopic }: TopicA
               const data = payload[0].payload as TopicAnalysisData;
               return (
                 <div className="grid min-w-[12rem] gap-1.5 rounded-lg border bg-background p-2.5 text-sm shadow-xl">
-                  <p className="font-medium">{label}</p>
+                  <p className="font-medium">{data.topic}</p>
                   <div className="grid gap-1">
-                    <div className="flex justify-between">
-                      <span className="text-muted-foreground">% of Comments:</span>
-                      <span>{data.percentageOfComments}%</span>
-                    </div>
                     <div className="flex justify-between">
                       <span className="text-muted-foreground">Total Mentions:</span>
                       <span>{data.mentions}</span>
+                    </div>
+                    <div className="flex justify-between">
+                      <span className="text-muted-foreground">Unique Posts/Comments:</span>
+                      <span>{data.uniqueMentions}</span>
                     </div>
                   </div>
                 </div>
@@ -115,13 +115,13 @@ export function TopicAnalysisChart({ data, onTopicClick, selectedTopic }: TopicA
           }}
         />
         <Bar 
-            dataKey="percentageOfComments" 
+            dataKey="mentions" 
             shape={(props:any) => <CustomTopicBar {...props} onTopicClick={onTopicClick} />}
         >
           {sortedData.map((entry) => (
             <Cell 
                 key={`cell-${entry.topic}`} 
-                fill={entry.topic === selectedTopic ? 'hsl(var(--primary))' : 'var(--color-percentageOfComments)'}
+                fill={entry.topic === selectedTopic ? 'hsl(var(--primary))' : 'var(--color-mentions)'}
             />
           ))}
         </Bar>

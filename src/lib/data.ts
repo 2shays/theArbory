@@ -227,51 +227,48 @@ function generateNgrams(text: string, n: number, customStopWords: Set<string> = 
 }
 
 export async function getTopicAnalysis(posts: Post[], removedWords: string[] = []): Promise<TopicAnalysisData[]> {
-    const comments = posts.filter(p => p.type === 'comment');
-    console.log(`[Topic Analysis] Found ${comments.length} comments to analyze.`);
-    if (comments.length === 0) {
+    console.log(`[Topic Analysis] Found ${posts.length} documents (posts & comments) to analyze.`);
+    if (posts.length === 0) {
         return [];
     }
 
     const authors = new Set(posts.map(p => p.author?.toLowerCase() || ''));
     const allStopWords = new Set([...STOP_WORDS, ...removedWords.map(w => w.toLowerCase())]);
     
-    const topicToCommentIds = new Map<string, Set<string>>();
+    const topicToDocumentIds = new Map<string, Set<string>>();
     const topicToMentionCount = new Map<string, number>();
 
-    comments.forEach(comment => {
-        if (!comment.id) return;
+    posts.forEach(doc => {
+        if (!doc.id) return;
         
-        const text = cleanText(comment.content, authors);
+        const textToAnalyze = `${doc.title} ${doc.content}`;
+        const text = cleanText(textToAnalyze, authors);
         const ngrams = [...generateNgrams(text, 2, allStopWords), ...generateNgrams(text, 3, allStopWords)];
         
-        // Use a Set to only count each topic once per comment for the ranking
-        const uniqueNgramsInComment = new Set(ngrams);
-        uniqueNgramsInComment.forEach(ngram => {
-            if (!topicToCommentIds.has(ngram)) {
-                topicToCommentIds.set(ngram, new Set());
+        const uniqueNgramsInDoc = new Set(ngrams);
+        uniqueNgramsInDoc.forEach(ngram => {
+            if (!topicToDocumentIds.has(ngram)) {
+                topicToDocumentIds.set(ngram, new Set());
             }
-            topicToCommentIds.get(ngram)!.add(comment.id);
+            topicToDocumentIds.get(ngram)!.add(doc.id);
         });
 
-        // Separately, count all mentions for the tooltip data
         ngrams.forEach(ngram => {
             topicToMentionCount.set(ngram, (topicToMentionCount.get(ngram) || 0) + 1);
         });
     });
 
-    const topicCounts = Array.from(topicToCommentIds.entries()).map(([topic, commentIds]) => ({
-        topic,
-        commentCount: commentIds.size,
-    }));
+    const topics = Array.from(topicToMentionCount.entries());
 
-    const sortedTopicCounts = topicCounts.sort((a, b) => b.commentCount - a.commentCount);
-    const topTopics = sortedTopicCounts.slice(0, 20);
+    const significantTopics = topics.filter(([, mentions]) => mentions > 1);
 
-    const analysis: TopicAnalysisData[] = topTopics.map(({ topic, commentCount }) => ({
+    const sortedTopics = significantTopics.sort(([, mentionsA], [, mentionsB]) => mentionsB - mentionsA);
+    const topTopics = sortedTopics.slice(0, 20);
+
+    const analysis: TopicAnalysisData[] = topTopics.map(([topic, mentions]) => ({
         topic,
-        percentageOfComments: parseFloat(((commentCount / comments.length) * 100).toFixed(2)),
-        mentions: topicToMentionCount.get(topic) || 0,
+        mentions,
+        uniqueMentions: topicToDocumentIds.get(topic)?.size || 0,
     }));
     
     return analysis;

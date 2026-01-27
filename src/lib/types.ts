@@ -17,6 +17,6 @@ export type Post = {
 
 export type TopicAnalysisData = {
   topic: string;
-  percentageOfComments: number;
   mentions: number;
+  uniqueMentions: number;
 };
