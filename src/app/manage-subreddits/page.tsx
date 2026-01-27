@@ -19,6 +19,15 @@ export default function ManageSubredditsPage() {
     }
   };
   
+  const handleInputChange = (e: React.ChangeEvent<HTMLInputElement>) => {
+    // Prevent spaces and automatically strip URL/prefixes
+    const sanitizedValue = e.target.value
+      .replace(/\s+/g, '') // Disallow spaces
+      .replace(/^(https?:\/\/)?(www\.)?reddit\.com\/r\//i, '') // Remove full URL parts
+      .replace(/^[rR]\//, ''); // Remove leading r/
+    setNewSubreddit(sanitizedValue);
+  };
+
   if (!isLoaded) {
     return (
         <div className="flex justify-center items-center h-screen">
@@ -44,7 +53,7 @@ export default function ManageSubredditsPage() {
           <form onSubmit={handleAdd} className="flex gap-2 mb-6">
             <Input
               value={newSubreddit}
-              onChange={(e) => setNewSubreddit(e.target.value)}
+              onChange={handleInputChange}
               placeholder="e.g., technology"
             />
             <Button type="submit">Add</Button>

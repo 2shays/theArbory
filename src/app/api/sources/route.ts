@@ -16,24 +16,29 @@ export async function GET() {
 export async function POST(request: Request) {
   try {
     const { name } = await request.json();
-    const trimmedName = name.trim().replace(/^r\//i, '');
-    
-    if (!trimmedName) {
+    // Robustly sanitize the name to get just the subreddit
+    const sanitizedName = name
+      .trim()
+      .replace(/^(https?:\/\/)?(www\.)?reddit\.com\/r\//i, '') // Remove full URL parts
+      .replace(/^[rR]\//, '') // Remove leading r/
+      .replace(/\/+$/, ''); // Remove one or more trailing slashes
+
+    if (!sanitizedName) {
       return NextResponse.json({ error: 'Subreddit name cannot be empty.' }, { status: 400 });
     }
 
     const { data, error } = await supabase
       .from('sources')
       .insert({
-        name: trimmedName,
+        name: sanitizedName,
         type: 'reddit',
-        url: `https://www.reddit.com/r/${trimmedName}/.rss`,
+        url: `https://www.reddit.com/r/${sanitizedName}/.rss`,
       })
       .select();
 
     if (error) {
         if (error.code === '23505') { // unique_violation
-             return NextResponse.json({ error: `Subreddit 'r/${trimmedName}' already exists.` }, { status: 409 });
+             return NextResponse.json({ error: `Subreddit 'r/${sanitizedName}' already exists.` }, { status: 409 });
         }
         throw error;
     }
