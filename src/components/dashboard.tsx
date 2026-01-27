@@ -8,7 +8,6 @@ import { PostList } from './post-list';
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
 import { Leaf, Rss, BarChart, List, HelpCircle } from 'lucide-react';
 import { TopicAnalysisChart } from './topic-analysis-chart';
-import { useRemovedWords } from '@/hooks/use-removed-words';
 import { Tabs, TabsContent, TabsList, TabsTrigger } from './ui/tabs';
 
 interface RedditTrendsDashboardProps {
@@ -17,12 +16,23 @@ interface RedditTrendsDashboardProps {
   subreddits: string[];
   otherSources: string[];
   topicData: TopicAnalysisData[];
+  removedWords: string[];
+  setRemovedWords: (words: string[]) => void;
+  removedWordsLoaded: boolean;
 }
 
-export function RedditTrendsDashboard({ wordData, posts, subreddits, otherSources, topicData }: RedditTrendsDashboardProps) {
+export function RedditTrendsDashboard({ 
+    wordData, 
+    posts, 
+    subreddits, 
+    otherSources, 
+    topicData, 
+    removedWords, 
+    setRemovedWords, 
+    removedWordsLoaded 
+}: RedditTrendsDashboardProps) {
   const [selectedWord, setSelectedWord] = useState<string | null>(null);
   const [selectedTopic, setSelectedTopic] = useState<string | null>(null);
-  const { removedWords, setRemovedWords, isLoaded: removedWordsLoaded } = useRemovedWords();
 
   const filteredWordData = useMemo(() => {
     if (!removedWordsLoaded) return [];

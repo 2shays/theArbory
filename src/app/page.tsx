@@ -140,7 +140,7 @@ function DisclaimerDialog() {
 
 export default function Home() {
   const { subreddits, otherSources, isLoaded } = useSubreddits();
-  const { removedWords, isLoaded: removedWordsLoaded } = useRemovedWords();
+  const { removedWords, setRemovedWords, isLoaded: removedWordsLoaded } = useRemovedWords();
   const [wordData, setWordData] = useState<WordCount[] | null>(null);
   const [posts, setPosts] = useState<Post[] | null>(null);
   const [topicData, setTopicData] = useState<TopicAnalysisData[] | null>(null);
@@ -239,6 +239,9 @@ export default function Home() {
           subreddits={subreddits.map(s => s.name)} 
           otherSources={otherSources.map(s => s.name)}
           topicData={topicData}
+          removedWords={removedWords}
+          setRemovedWords={setRemovedWords}
+          removedWordsLoaded={removedWordsLoaded}
         />
       )}
     </main>
