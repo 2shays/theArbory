@@ -266,7 +266,7 @@ export async function getTopicAnalysis(posts: Post[], removedWords: string[] = [
     }));
 
     const sortedTopicCounts = topicCounts.sort((a, b) => b.commentCount - a.commentCount);
-    const topTopics = sortedTopicCounts.slice(0, 10);
+    const topTopics = sortedTopicCounts.slice(0, 20);
 
     const analysis: TopicAnalysisData[] = topTopics.map(({ topic, commentCount }) => ({
         topic,

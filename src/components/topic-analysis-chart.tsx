@@ -1,7 +1,7 @@
 'use client';
 
 import type { TopicAnalysisData } from '@/lib/types';
-import { Bar, BarChart, CartesianGrid, XAxis, YAxis, Tooltip, LabelList, Cell } from 'recharts';
+import { Bar, BarChart, CartesianGrid, XAxis, YAxis, Tooltip, Cell } from 'recharts';
 import { ChartContainer, type ChartConfig } from '@/components/ui/chart';
 
 interface TopicAnalysisChartProps {
@@ -17,6 +17,42 @@ const chartConfig = {
   },
 } satisfies ChartConfig;
 
+const CustomTopicBar = (props: any) => {
+    const { x, y, width, height, fill, payload, onTopicClick } = props;
+
+    if (width <= 0) {
+        return null;
+    }
+
+    const barHeight = height * 0.9;
+    const barY = y + (height - barHeight) / 2;
+
+    return (
+        <g
+            onClick={() => onTopicClick(payload.topic)}
+            className="cursor-pointer"
+        >
+            <rect
+                x={x}
+                y={barY}
+                width={width}
+                height={barHeight}
+                fill={fill}
+                rx={4}
+                ry={4}
+            />
+            <text
+                x={x + 8}
+                y={y + height / 2}
+                dominantBaseline="middle"
+                className="fill-primary-foreground text-sm pointer-events-none"
+            >
+                {payload.topic}
+            </text>
+        </g>
+    );
+};
+
 export function TopicAnalysisChart({ data, onTopicClick, selectedTopic }: TopicAnalysisChartProps) {
   if (!data || data.length === 0) {
     return (
@@ -26,13 +62,16 @@ export function TopicAnalysisChart({ data, onTopicClick, selectedTopic }: TopicA
     );
   }
 
+  const sortedData = [...data].sort((a, b) => b.percentageOfComments - a.percentageOfComments);
+
   return (
     <ChartContainer config={chartConfig} className="w-full h-full">
       <BarChart
         accessibilityLayer
-        data={data}
+        data={sortedData}
         layout="vertical"
         margin={{ top: 5, right: 30, left: 10, bottom: 5 }}
+        barCategoryGap="10%"
       >
         <CartesianGrid horizontal={false} />
         <YAxis
@@ -40,9 +79,8 @@ export function TopicAnalysisChart({ data, onTopicClick, selectedTopic }: TopicA
           type="category"
           tickLine={false}
           axisLine={false}
-          tick={{ fill: 'hsl(var(--foreground))', fontSize: 12 }}
-          width={120}
-          tickFormatter={(value) => value.length > 15 ? `${value.substring(0, 15)}...` : value}
+          tick={false}
+          width={0}
         />
         <XAxis
           type="number"
@@ -78,21 +116,12 @@ export function TopicAnalysisChart({ data, onTopicClick, selectedTopic }: TopicA
         />
         <Bar 
             dataKey="percentageOfComments" 
-            radius={4}
-            onClick={(data) => onTopicClick(data.topic)}
-            className="cursor-pointer"
+            shape={(props:any) => <CustomTopicBar {...props} onTopicClick={onTopicClick} />}
         >
-          <LabelList
-            dataKey="percentageOfComments"
-            position="right"
-            offset={8}
-            className="fill-foreground text-xs"
-            formatter={(value: number) => `${value}%`}
-          />
-          {data.map((entry) => (
+          {sortedData.map((entry) => (
             <Cell 
                 key={`cell-${entry.topic}`} 
-                fill={entry.topic === selectedTopic ? 'hsl(var(--accent))' : 'var(--color-percentageOfComments)'}
+                fill={entry.topic === selectedTopic ? 'hsl(var(--primary))' : 'var(--color-percentageOfComments)'}
             />
           ))}
         </Bar>
