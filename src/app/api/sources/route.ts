@@ -20,7 +20,7 @@ export async function POST(request: Request) {
     const sanitizedName = name
       .trim()
       .replace(/^(https?:\/\/)?(www\.)?reddit\.com\/r\//i, '') // Remove full URL parts
-      .replace(/^[rR]\//, '') // Remove leading r/
+      .replace(/^[rR]\//i, '') // Remove leading r/ or R/
       .replace(/\/+$/, ''); // Remove one or more trailing slashes
 
     if (!sanitizedName) {

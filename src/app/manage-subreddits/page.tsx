@@ -6,25 +6,36 @@ import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
 import { X, ArrowLeft, Loader2 } from 'lucide-react';
+import { useToast } from '@/hooks/use-toast';
 
 export default function ManageSubredditsPage() {
   const { subreddits, otherSources, addSubreddit, removeSubreddit, isLoaded } = useSubreddits();
   const [newSubreddit, setNewSubreddit] = useState('');
+  const { toast } = useToast();
 
   const handleAdd = (e: React.FormEvent) => {
     e.preventDefault();
-    if (newSubreddit) {
-      addSubreddit(newSubreddit);
+    const subredditValue = newSubreddit.trim();
+    
+    const invalidPattern = /www|http|\.com/i;
+    if (invalidPattern.test(subredditValue)) {
+        toast({
+            variant: 'destructive',
+            title: 'Invalid Input',
+            description: "Please enter the subreddit name only, not the full URL.",
+        });
+        return;
+    }
+
+    if (subredditValue) {
+      addSubreddit(subredditValue);
       setNewSubreddit('');
     }
   };
   
   const handleInputChange = (e: React.ChangeEvent<HTMLInputElement>) => {
-    // Prevent spaces and automatically strip URL/prefixes
-    const sanitizedValue = e.target.value
-      .replace(/\s+/g, '') // Disallow spaces
-      .replace(/^(https?:\/\/)?(www\.)?reddit\.com\/r\//i, '') // Remove full URL parts
-      .replace(/^[rR]\//, ''); // Remove leading r/
+    // Prevent spaces and slashes
+    const sanitizedValue = e.target.value.replace(/[\s/]/g, '');
     setNewSubreddit(sanitizedValue);
   };
 
@@ -47,7 +58,7 @@ export default function ManageSubredditsPage() {
       <Card>
         <CardHeader>
           <CardTitle>Manage Subreddits</CardTitle>
-          <CardDescription>Add or remove subreddits to include in your feed. Changes are saved automatically to your database.</CardDescription>
+          <CardDescription>Add or remove subreddits to include in your feed. Enter the name only (e.g., "technology").</CardDescription>
         </CardHeader>
         <CardContent>
           <form onSubmit={handleAdd} className="flex gap-2 mb-6">
