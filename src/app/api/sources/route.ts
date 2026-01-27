@@ -16,12 +16,13 @@ export async function GET() {
 export async function POST(request: Request) {
   try {
     const { name } = await request.json();
-    // Robustly sanitize the name to get just the subreddit
+    // Aggressively sanitize the name to get just the subreddit
     const sanitizedName = name
       .trim()
       .replace(/^(https?:\/\/)?(www\.)?reddit\.com\/r\//i, '') // Remove full URL parts
-      .replace(/^[rR]\//i, '') // Remove leading r/ or R/
-      .replace(/\/+$/, ''); // Remove one or more trailing slashes
+      .replace(/^[rR]\//i, '') // Remove leading r/
+      .replace(/\/+$/, '') // Remove trailing slashes
+      .replace(/[\s/]/g, ''); // Remove any remaining spaces or slashes
 
     if (!sanitizedName) {
       return NextResponse.json({ error: 'Subreddit name cannot be empty.' }, { status: 400 });
