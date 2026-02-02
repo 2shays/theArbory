@@ -1,6 +1,7 @@
 export type WordCount = {
   word: string;
   count: number;
+  sentiment?: number;
 };
 
 export type Post = {
@@ -19,4 +20,5 @@ export type TopicAnalysisData = {
   topic: string;
   mentions: number;
   uniqueMentions: number;
+  sentiment?: number;
 };

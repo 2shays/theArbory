@@ -1,6 +1,7 @@
 
 import { type WordCount, type Post, type TopicAnalysisData } from './types';
 import { supabase } from './supabase';
+import Sentiment from 'sentiment';
 
 // A simple list of common English stop words.
 const STOP_WORDS = new Set([
@@ -74,24 +75,46 @@ function cleanText(text: string, authors: Set<string>): string {
 
 export async function getWordFrequency(posts: Post[]): Promise<WordCount[]> {
     try {
-        const allText = posts.map(p => `${p.title} ${p.content}`).join(' ');
+        const sentiment = new Sentiment();
+        const wordCounts: Record<string, number> = {};
+        const wordSentiments = new Map<string, number[]>(); // Stores sentiment scores for each word
         const authors = new Set(posts.map(p => p.author?.toLowerCase() || ''));
 
-        const cleanedText = cleanText(allText, authors);
-        
-        const words = cleanedText
-            .toLowerCase()
-            .replace(/[^\w\s']/g, ' ') 
-            .split(/\s+/) 
-            .filter(word => word.length > 2 && !STOP_WORDS.has(word) && !authors.has(word) && isNaN(parseInt(word)));
-        
-        const wordCounts: Record<string, number> = {};
-        words.forEach(word => {
-            wordCounts[word] = (wordCounts[word] || 0) + 1;
+        posts.forEach(post => {
+            const textContent = `${post.title} ${post.content}`;
+            const cleanedText = cleanText(textContent, authors);
+            
+            // Analyze sentiment of the entire post/comment content
+            const sentimentResult = sentiment.analyze(cleanedText);
+            const score = sentimentResult.comparative; // Use comparative score for normalization
+
+            const words = cleanedText
+                .toLowerCase()
+                .replace(/[^\w\s']/g, ' ') 
+                .split(/\s+/) 
+                .filter(word => word.length > 2 && !STOP_WORDS.has(word) && !authors.has(word) && isNaN(parseInt(word)));
+            
+            // Count word frequency
+            words.forEach(word => {
+                wordCounts[word] = (wordCounts[word] || 0) + 1;
+            });
+
+            // Associate sentiment score with each unique word in the document
+            const uniqueWordsInDoc = new Set(words);
+            uniqueWordsInDoc.forEach(word => {
+                if (!wordSentiments.has(word)) {
+                    wordSentiments.set(word, []);
+                }
+                wordSentiments.get(word)!.push(score);
+            });
         });
 
         const sortedWordCounts: WordCount[] = Object.entries(wordCounts)
-            .map(([word, count]) => ({ word, count }))
+            .map(([word, count]) => {
+                const scores = wordSentiments.get(word) || [];
+                const avgSentiment = scores.length > 0 ? scores.reduce((a, b) => a + b, 0) / scores.length : 0;
+                return { word, count, sentiment: avgSentiment };
+            })
             .sort((a, b) => b.count - a.count);
 
         return sortedWordCounts;
@@ -232,17 +255,23 @@ export async function getTopicAnalysis(posts: Post[], removedWords: string[] = [
         return [];
     }
 
+    const sentiment = new Sentiment();
     const authors = new Set(posts.map(p => p.author?.toLowerCase() || ''));
     const allStopWords = new Set([...STOP_WORDS, ...removedWords.map(w => w.toLowerCase())]);
     
     const topicToDocumentIds = new Map<string, Set<string>>();
     const topicToMentionCount = new Map<string, number>();
+    const topicSentiments = new Map<string, number[]>();
 
     posts.forEach(doc => {
         if (!doc.id) return;
         
         const textToAnalyze = `${doc.title} ${doc.content}`;
         const text = cleanText(textToAnalyze, authors);
+        
+        const sentimentResult = sentiment.analyze(text);
+        const score = sentimentResult.comparative;
+
         const ngrams = [...generateNgrams(text, 2, allStopWords), ...generateNgrams(text, 3, allStopWords)];
         
         const uniqueNgramsInDoc = new Set(ngrams);
@@ -251,6 +280,11 @@ export async function getTopicAnalysis(posts: Post[], removedWords: string[] = [
                 topicToDocumentIds.set(ngram, new Set());
             }
             topicToDocumentIds.get(ngram)!.add(doc.id);
+
+            if (!topicSentiments.has(ngram)) {
+                topicSentiments.set(ngram, []);
+            }
+            topicSentiments.get(ngram)!.push(score);
         });
 
         ngrams.forEach(ngram => {
@@ -265,11 +299,17 @@ export async function getTopicAnalysis(posts: Post[], removedWords: string[] = [
     const sortedTopics = significantTopics.sort(([, mentionsA], [, mentionsB]) => mentionsB - mentionsA);
     const topTopics = sortedTopics.slice(0, 20);
 
-    const analysis: TopicAnalysisData[] = topTopics.map(([topic, mentions]) => ({
-        topic,
-        mentions,
-        uniqueMentions: topicToDocumentIds.get(topic)?.size || 0,
-    }));
+    const analysis: TopicAnalysisData[] = topTopics.map(([topic, mentions]) => {
+        const scores = topicSentiments.get(topic) || [];
+        const avgSentiment = scores.length > 0 ? scores.reduce((a, b) => a + b, 0) / scores.length : 0;
+        
+        return {
+            topic,
+            mentions,
+            uniqueMentions: topicToDocumentIds.get(topic)?.size || 0,
+            sentiment: avgSentiment,
+        };
+    });
     
     return analysis;
 }
