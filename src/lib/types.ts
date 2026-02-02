@@ -1,3 +1,5 @@
+import { z } from 'zod';
+
 export type WordCount = {
   word: string;
   count: number;
@@ -22,3 +24,10 @@ export type TopicAnalysisData = {
   uniqueMentions: number;
   sentiment?: number;
 };
+
+export const ContentIdeaSchema = z.object({
+  title: z.string().describe('The catchy title for the content idea.'),
+  description: z.string().describe('A short description of why this topic is relevant and what to write about from a business perspective.'),
+});
+
+export type ContentIdea = z.infer<typeof ContentIdeaSchema>;

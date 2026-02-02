@@ -1,14 +1,17 @@
 'use client';
 
 import { useState, useMemo } from 'react';
-import type { WordCount, Post, TopicAnalysisData } from '@/lib/types';
+import type { WordCount, Post, TopicAnalysisData, ContentIdea } from '@/lib/types';
 import { WordChart } from './word-chart';
 import { WordTable } from './word-table';
 import { PostList } from './post-list';
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
-import { Leaf, Rss, BarChart, List, HelpCircle } from 'lucide-react';
+import { Leaf, Rss, BarChart, List, Sparkles, Loader2 } from 'lucide-react';
 import { TopicAnalysisChart } from './topic-analysis-chart';
 import { Tabs, TabsContent, TabsList, TabsTrigger } from './ui/tabs';
+import { Button } from './ui/button';
+import { AIContentIdeas } from './ai-content-ideas';
+import { generateContentIdeas } from '@/ai/flows/content-ideas-flow';
 
 interface RedditTrendsDashboardProps {
   wordData: WordCount[];
@@ -33,6 +36,8 @@ export function RedditTrendsDashboard({
 }: RedditTrendsDashboardProps) {
   const [selectedWord, setSelectedWord] = useState<string | null>(null);
   const [selectedTopic, setSelectedTopic] = useState<string | null>(null);
+  const [contentIdeas, setContentIdeas] = useState<ContentIdea[] | null>(null);
+  const [isGeneratingIdeas, setIsGeneratingIdeas] = useState(false);
 
   const filteredWordData = useMemo(() => {
     if (!removedWordsLoaded) return [];
@@ -51,6 +56,21 @@ export function RedditTrendsDashboard({
     setSelectedWord(null); // Clear word selection
     setSelectedTopic((prevTopic) => (prevTopic === topic ? null : topic));
   };
+  
+  const handleGenerateIdeas = async () => {
+    if (!posts) return;
+    setIsGeneratingIdeas(true);
+    setContentIdeas(null);
+    try {
+      const ideas = await generateContentIdeas(posts);
+      setContentIdeas(ideas);
+    } catch (e) {
+      console.error("Error generating AI content ideas:", e);
+    } finally {
+      setIsGeneratingIdeas(false);
+    }
+  };
+
 
   const numPosts = posts.filter(p => p.type === 'post').length;
   const numComments = posts.filter(p => p.type === 'comment').length;
@@ -136,6 +156,43 @@ export function RedditTrendsDashboard({
         </CardContent>
       </Card>
 
+      <Card>
+        <CardHeader className="flex flex-row items-start sm:items-center justify-between gap-4">
+            <div>
+                <div className="flex items-center gap-2">
+                    <Sparkles className="h-5 w-5 text-primary" />
+                    <CardTitle>AI-Powered Content Strategy</CardTitle>
+                </div>
+                <CardDescription className="mt-1.5">Get AI-generated content ideas based on the current Reddit discussions.</CardDescription>
+            </div>
+            <Button onClick={handleGenerateIdeas} disabled={isGeneratingIdeas || posts.length === 0} className="shrink-0">
+                {isGeneratingIdeas ? (
+                <Loader2 className="mr-2 h-4 w-4 animate-spin" />
+                ) : (
+                <Sparkles className="mr-2 h-4 w-4" />
+                )}
+                Generate Ideas
+            </Button>
+        </CardHeader>
+        <CardContent className="min-h-[10rem]">
+            {isGeneratingIdeas && (
+                <div className="flex flex-col items-center justify-center h-40 gap-2 text-muted-foreground">
+                    <Loader2 className="h-8 w-8 animate-spin" />
+                    <p>Analyzing discussions and generating ideas...</p>
+                </div>
+            )}
+            {!isGeneratingIdeas && !contentIdeas && (
+                <div className="flex items-center justify-center h-40">
+                    <p className="text-center text-muted-foreground max-w-sm">
+                        Click "Generate Ideas" to get 10 content topics from the AI based on the posts and comments above.
+                    </p>
+                </div>
+            )}
+            {!isGeneratingIdeas && contentIdeas && (
+                <AIContentIdeas ideas={contentIdeas} />
+            )}
+        </CardContent>
+      </Card>
     </div>
   );
 }
