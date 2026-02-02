@@ -1,3 +1,4 @@
+'use client';
 import { NextResponse } from 'next/server';
 import { supabase } from '@/lib/supabase';
 
@@ -22,10 +23,15 @@ export async function POST(request: Request) {
       .replace(/^(https?:\/\/)?(www\.)?reddit\.com\/r\//i, '') // Remove full URL parts
       .replace(/^[rR]\//i, '') // Remove leading r/
       .replace(/\/+$/, '') // Remove trailing slashes
-      .replace(/[\s/]/g, ''); // Remove any remaining spaces or slashes
+      .replace(/\s/g, ''); // Remove any remaining spaces
 
     if (!sanitizedName) {
       return NextResponse.json({ error: 'Subreddit name cannot be empty.' }, { status: 400 });
+    }
+    
+    // Final check for any stray slashes that might have been pasted
+    if (sanitizedName.includes('/')) {
+        return NextResponse.json({ error: 'Subreddit name cannot contain slashes.' }, { status: 400 });
     }
 
     const { data, error } = await supabase
@@ -58,12 +64,28 @@ export async function DELETE(request: Request) {
             return NextResponse.json({ error: 'Source ID is required.' }, { status: 400 });
         }
 
-        const { error } = await supabase.from('sources').delete().eq('id', id);
-        if (error) throw error;
+        // First, delete all posts associated with this source.
+        // The foreign key on the 'comments' table has ON DELETE CASCADE,
+        // so comments associated with these posts will also be deleted.
+        const { error: postsError } = await supabase.from('posts').delete().eq('source_id', id);
 
-        return NextResponse.json({ message: 'Source removed successfully.' });
+        if (postsError) {
+            // Re-throw the error to be caught by the catch block
+            throw postsError;
+        }
+
+        // Then, delete the source itself.
+        const { error: sourceError } = await supabase.from('sources').delete().eq('id', id);
+
+        if (sourceError) {
+            // Re-throw the error to be caught by the catch block
+            throw sourceError;
+        }
+
+        return NextResponse.json({ message: 'Source and all its content have been removed.' });
 
     } catch (error: any) {
+        // Now, this will catch errors from either deletion.
         return NextResponse.json({ error: error.message }, { status: 500 });
     }
 }
