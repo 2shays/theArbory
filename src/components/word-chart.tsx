@@ -3,6 +3,7 @@
 import type { WordCount } from '@/lib/types';
 import { Bar, BarChart, CartesianGrid, XAxis, YAxis, Tooltip, Cell } from 'recharts';
 import { ChartContainer } from '@/components/ui/chart';
+import { SentimentBar } from './sentiment-bar';
 
 interface WordChartProps {
   data: WordCount[];
@@ -17,27 +18,21 @@ const chartConfig = {
   },
 } satisfies import('@/components/ui/chart').ChartConfig;
 
-function getSentimentLabel(score: number): { label: string; color: string } {
-    if (score > 0.05) return { label: 'Positive', color: 'text-green-600 dark:text-green-400' };
-    if (score < -0.05) return { label: 'Negative', color: 'text-red-600 dark:text-red-400' };
-    return { label: 'Neutral', color: 'text-muted-foreground' };
-}
 
 const CustomTooltip = ({ active, payload }: any) => {
   if (active && payload && payload.length) {
     const data = payload[0].payload as WordCount;
     const sentimentScore = data.sentiment ?? 0;
-    const { label: sentimentLabel, color: sentimentColor } = getSentimentLabel(sentimentScore);
     return (
-      <div className="grid min-w-[8rem] gap-1.5 rounded-lg border bg-background p-2.5 text-sm shadow-xl">
+      <div className="grid min-w-[8rem] gap-2 rounded-lg border bg-background p-2.5 text-sm shadow-xl">
         <p className="font-medium">{data.word}</p>
         <div className="flex justify-between">
           <span className="text-muted-foreground">Count:</span>
           <span>{data.count}</span>
         </div>
-        <div className="flex justify-between items-center">
-            <span className="text-muted-foreground">Sentiment:</span>
-            <span className={sentimentColor}>{sentimentLabel}</span>
+        <div className="grid gap-1">
+          <span className="text-muted-foreground">Avg. Sentiment</span>
+          <SentimentBar score={sentimentScore} />
         </div>
       </div>
     );

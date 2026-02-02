@@ -3,6 +3,7 @@
 import type { TopicAnalysisData } from '@/lib/types';
 import { Bar, BarChart, CartesianGrid, XAxis, YAxis, Tooltip, Cell } from 'recharts';
 import { ChartContainer, type ChartConfig } from '@/components/ui/chart';
+import { SentimentBar } from './sentiment-bar';
 
 interface TopicAnalysisChartProps {
   data: TopicAnalysisData[];
@@ -17,11 +18,6 @@ const chartConfig = {
   },
 } satisfies ChartConfig;
 
-function getSentimentLabel(score: number): { label: string; color: string } {
-    if (score > 0.05) return { label: 'Positive', color: 'text-green-600 dark:text-green-400' };
-    if (score < -0.05) return { label: 'Negative', color: 'text-red-600 dark:text-red-400' };
-    return { label: 'Neutral', color: 'text-muted-foreground' };
-}
 
 const CustomTopicBar = (props: any) => {
     const { x, y, width, height, fill, payload, onTopicClick } = props;
@@ -102,11 +98,10 @@ export function TopicAnalysisChart({ data, onTopicClick, selectedTopic }: TopicA
             if (active && payload && payload.length) {
               const data = payload[0].payload as TopicAnalysisData;
               const sentimentScore = data.sentiment ?? 0;
-              const { label: sentimentLabel, color: sentimentColor } = getSentimentLabel(sentimentScore);
               return (
-                <div className="grid min-w-[12rem] gap-1.5 rounded-lg border bg-background p-2.5 text-sm shadow-xl">
+                <div className="grid min-w-[12rem] gap-2 rounded-lg border bg-background p-2.5 text-sm shadow-xl">
                   <p className="font-medium">{data.topic}</p>
-                  <div className="grid gap-1">
+                  <div className="grid gap-1.5">
                     <div className="flex justify-between">
                       <span className="text-muted-foreground">Total Mentions:</span>
                       <span>{data.mentions}</span>
@@ -115,9 +110,9 @@ export function TopicAnalysisChart({ data, onTopicClick, selectedTopic }: TopicA
                       <span className="text-muted-foreground">Unique Posts/Comments:</span>
                       <span>{data.uniqueMentions}</span>
                     </div>
-                    <div className="flex justify-between items-center">
-                        <span className="text-muted-foreground">Avg. Sentiment:</span>
-                        <span className={sentimentColor}>{sentimentLabel}</span>
+                     <div className="grid gap-1">
+                      <span className="text-muted-foreground">Avg. Sentiment</span>
+                      <SentimentBar score={sentimentScore} />
                     </div>
                   </div>
                 </div>
