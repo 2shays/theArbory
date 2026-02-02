@@ -3,7 +3,7 @@
 import type { WordCount } from '@/lib/types';
 import { Bar, BarChart, CartesianGrid, XAxis, YAxis, Tooltip, Cell } from 'recharts';
 import { ChartContainer } from '@/components/ui/chart';
-import { SentimentBar } from './sentiment-bar';
+import { SentimentBadge } from './sentiment-badge';
 
 interface WordChartProps {
   data: WordCount[];
@@ -30,9 +30,9 @@ const CustomTooltip = ({ active, payload }: any) => {
           <span className="text-muted-foreground">Count:</span>
           <span>{data.count}</span>
         </div>
-        <div className="grid gap-1">
+        <div className="grid gap-1.5">
           <span className="text-muted-foreground">Avg. Sentiment</span>
-          <SentimentBar score={sentimentScore} />
+          <SentimentBadge score={sentimentScore} />
         </div>
       </div>
     );

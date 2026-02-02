@@ -3,7 +3,7 @@
 import type { TopicAnalysisData } from '@/lib/types';
 import { Bar, BarChart, CartesianGrid, XAxis, YAxis, Tooltip, Cell } from 'recharts';
 import { ChartContainer, type ChartConfig } from '@/components/ui/chart';
-import { SentimentBar } from './sentiment-bar';
+import { SentimentBadge } from './sentiment-badge';
 
 interface TopicAnalysisChartProps {
   data: TopicAnalysisData[];
@@ -110,9 +110,9 @@ export function TopicAnalysisChart({ data, onTopicClick, selectedTopic }: TopicA
                       <span className="text-muted-foreground">Unique Posts/Comments:</span>
                       <span>{data.uniqueMentions}</span>
                     </div>
-                     <div className="grid gap-1">
+                     <div className="grid gap-1.5">
                       <span className="text-muted-foreground">Avg. Sentiment</span>
-                      <SentimentBar score={sentimentScore} />
+                      <SentimentBadge score={sentimentScore} />
                     </div>
                   </div>
                 </div>
