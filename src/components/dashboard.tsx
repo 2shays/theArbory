@@ -138,24 +138,7 @@ export function RedditTrendsDashboard({
             </Card>
         </div>
       </div>
-
-      <Card>
-        <CardHeader>
-            <div className="flex items-center gap-2">
-              <List className="h-5 w-5" />
-              <CardTitle>Full Word Count Data</CardTitle>
-            </div>
-            <CardDescription>Manage the word list used for charts and analysis. Click 'Apply Changes' to update the dashboard.</CardDescription>
-        </CardHeader>
-        <CardContent>
-            <WordTable 
-              data={wordData} 
-              initialRemovedWords={removedWords}
-              onUpdate={setRemovedWords}
-            />
-        </CardContent>
-      </Card>
-
+      
       <Card>
         <CardHeader className="flex flex-row items-start sm:items-center justify-between gap-4">
             <div>
@@ -191,6 +174,23 @@ export function RedditTrendsDashboard({
             {!isGeneratingIdeas && contentIdeas && (
                 <AIContentIdeas ideas={contentIdeas} />
             )}
+        </CardContent>
+      </Card>
+
+      <Card>
+        <CardHeader>
+            <div className="flex items-center gap-2">
+              <List className="h-5 w-5" />
+              <CardTitle>Full Word Count Data</CardTitle>
+            </div>
+            <CardDescription>Manage the word list used for charts and analysis. Click 'Apply Changes' to update the dashboard.</CardDescription>
+        </CardHeader>
+        <CardContent>
+            <WordTable 
+              data={wordData} 
+              initialRemovedWords={removedWords}
+              onUpdate={setRemovedWords}
+            />
         </CardContent>
       </Card>
     </div>
