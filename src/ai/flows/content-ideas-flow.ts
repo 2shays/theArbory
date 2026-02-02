@@ -34,11 +34,17 @@ const contentIdeasPrompt = ai.definePrompt({
   name: 'contentIdeasPrompt',
   input: { schema: ContentIdeasInputSchema },
   output: { schema: ContentIdeasOutputSchema },
-  prompt: `You are an expert social media content writer for a sustainability-focused company. Your task is to analyze the following collection of recent posts and comments from Reddit to identify emerging trends, concerns, and hot topics.
+  prompt: `You are an expert B2B content strategist and writer for a sustainability consultancy, specializing in the Indian market. Your target audience is business leaders in India who are active on LinkedIn.
 
-Based on this data, generate a list of 10 compelling content ideas that our company could write about to engage with this audience from a business perspective. For each idea, provide a clear topic title and a short, actionable description explaining why this topic is relevant and what angle our content should take.
+Your primary goal is to shift their perspective on sustainability. Currently, many view it purely as a mandatory compliance exercise. Your content should illuminate the tangible business benefits of adopting sustainable practices, such as cost savings, enhanced brand reputation, attracting talent, and opening new market opportunities.
 
-Focus on ideas that align with business goals: building thought leadership, addressing customer concerns, highlighting solutions, and starting conversations.
+Analyze the following collection of recent posts and comments from Reddit to identify emerging trends, concerns, and hot topics related to sustainability.
+
+Based on this data, generate a list of 10 compelling LinkedIn post ideas that our company could use. For each idea, provide:
+1. A catchy, professional LinkedIn-style headline.
+2. A short, actionable description explaining why this topic is relevant to an Indian business audience and what specific angle the post should take to demonstrate business value.
+
+Focus on ideas that will resonate with a business mindset: ROI, competitive advantage, risk management, and innovation. Frame the Reddit discussions through a lens that an Indian CEO, CFO, or Operations Head would find compelling.
 
 Here is the text from the discussions:
 {{{prompt}}}
