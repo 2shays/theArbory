@@ -162,30 +162,11 @@ export async function getPosts(): Promise<Post[]> {
             return [];
         }
         
-        const postsMap = new Map((postsData || []).map((p: any) => [p.id, { title: p.title, source_id: p.source_id }]));
-        
-        const mappedPosts: Post[] = (postsData || []).map((p: any) => {
-            const sourceInfo = sourcesMap.get(p.source_id);
-            const link = sourceInfo?.type === 'reddit' ? `https://www.reddit.com${p.external_id}` : p.external_id;
-            return {
-                id: p.id,
-                title: p.title || 'Untitled Post',
-                link: link,
-                author: 'N/A',
-                updated: p.published_at,
-                content: p.content || '',
-                subreddit: sourceInfo?.name,
-                type: 'post',
-                sourceType: sourceInfo?.type as ('reddit' | 'external'),
-            };
-        });
-
         // 3. Fetch recent comments for the posts we've just fetched
         const postIds = (postsData || []).map(p => p.id);
-        const mappedComments: Post[] = [];
-
+        let commentsData: any[] = [];
         if (postIds.length > 0) {
-            const { data: commentsData, error: commentsError } = await supabase
+             const { data, error: commentsError } = await supabase
                 .from('comments')
                 .select('id, post_id, external_id, content, author, published_at')
                 .in('post_id', postIds)
@@ -196,29 +177,54 @@ export async function getPosts(): Promise<Post[]> {
                 if (commentsError.message.includes("permission denied")) {
                     console.error("Supabase hint: This error suggests RLS is enabled on the 'comments' table. Please disable it.");
                 }
-            } else if (commentsData) {
-                commentsData.forEach((c: any) => {
-                    const parentPost = postsMap.get(c.post_id);
-                    if (parentPost) {
-                        const sourceInfo = sourcesMap.get(parentPost.source_id);
-                        const link = sourceInfo?.type === 'reddit' ? `https://www.reddit.com${c.external_id}` : c.external_id;
-                        mappedComments.push({
-                            id: c.id,
-                            title: `Comment in: "${parentPost.title}"`,
-                            link: link,
-                            author: c.author || 'N/A',
-                            updated: c.published_at,
-                            content: c.content || '',
-                            subreddit: sourceInfo?.name,
-                            type: 'comment',
-                            sourceType: sourceInfo?.type as ('reddit' | 'external'),
-                        });
-                    }
-                });
+            } else if(data) {
+                commentsData = data;
             }
         }
+
+        // 4. Create authors set for cleaning
+        const authors = new Set(commentsData.map((c: any) => c.author?.toLowerCase()).filter(Boolean));
+        const postsMap = new Map((postsData || []).map((p: any) => [p.id, { title: p.title, source_id: p.source_id }]));
         
-        // 4. Combine, sort, and return
+        // 5. Map posts with cleaned content
+        const mappedPosts: Post[] = (postsData || []).map((p: any) => {
+            const sourceInfo = sourcesMap.get(p.source_id);
+            const link = sourceInfo?.type === 'reddit' ? `https://www.reddit.com${p.external_id}` : p.external_id;
+            return {
+                id: p.id,
+                title: p.title || 'Untitled Post',
+                link: link,
+                author: 'N/A',
+                updated: p.published_at,
+                content: cleanText(p.content || '', authors),
+                subreddit: sourceInfo?.name,
+                type: 'post',
+                sourceType: sourceInfo?.type as ('reddit' | 'external'),
+            };
+        });
+
+        // 6. Map comments with cleaned content
+        const mappedComments: Post[] = [];
+        commentsData.forEach((c: any) => {
+            const parentPost = postsMap.get(c.post_id);
+            if (parentPost) {
+                const sourceInfo = sourcesMap.get(parentPost.source_id);
+                const link = sourceInfo?.type === 'reddit' ? `https://www.reddit.com${c.external_id}` : c.external_id;
+                mappedComments.push({
+                    id: c.id,
+                    title: `Comment in: "${parentPost.title}"`,
+                    link: link,
+                    author: c.author || 'N/A',
+                    updated: c.published_at,
+                    content: cleanText(c.content || '', authors),
+                    subreddit: sourceInfo?.name,
+                    type: 'comment',
+                    sourceType: sourceInfo?.type as ('reddit' | 'external'),
+                });
+            }
+        });
+        
+        // 7. Combine, sort, and return
         const combinedData = [...mappedPosts, ...mappedComments];
         combinedData.sort((a, b) => new Date(b.updated).getTime() - new Date(a.updated).getTime());
 
