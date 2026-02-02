@@ -12,8 +12,8 @@ interface SentimentBarProps {
   score: number;
 }
 
-const MIN_SCORE = -5;
-const MAX_SCORE = 5;
+const MIN_SCORE = -1;
+const MAX_SCORE = 1;
 
 export function SentimentBar({ score }: SentimentBarProps) {
   // Clamp the score to our expected min/max range to handle outliers
