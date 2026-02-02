@@ -17,24 +17,35 @@ interface PostListProps {
 }
 
 export function PostList({ posts, highlightWord, highlightTopic }: PostListProps) {
+  // This helper function mimics the text cleaning used during topic/word generation.
+  const textMatches = (text: string, term: string | null): boolean => {
+    if (!term || !text) return false;
+    // Normalize text by converting to lowercase and replacing punctuation with spaces,
+    // which is how the topics and words are generated.
+    const normalizedText = text.toLowerCase().replace(/[^\w\s']/g, ' ');
+    return normalizedText.includes(term);
+  };
+
+  const highlightTerm = useMemo(() => {
+    const term = highlightWord || highlightTopic;
+    return term ? term.toLowerCase() : null;
+  }, [highlightWord, highlightTopic]);
+
   const sortedPosts = useMemo(() => {
-    const highlightTerm = highlightWord || highlightTopic;
     if (!highlightTerm) {
       return posts;
     }
 
-    const term = highlightTerm.toLowerCase();
-
     const highlightedPosts = posts.filter(post => 
-        post.title.toLowerCase().includes(term) || 
-        post.content.toLowerCase().includes(term)
+        textMatches(post.title, highlightTerm) || 
+        textMatches(post.content, highlightTerm)
     );
     const otherPosts = posts.filter(post => 
-        !post.title.toLowerCase().includes(term) && 
-        !post.content.toLowerCase().includes(term)
+        !(textMatches(post.title, highlightTerm) || 
+        textMatches(post.content, highlightTerm))
     );
     return [...highlightedPosts, ...otherPosts];
-  }, [posts, highlightWord, highlightTopic]);
+  }, [posts, highlightTerm]);
   
   if (!posts || posts.length === 0) {
     return (
@@ -44,16 +55,11 @@ export function PostList({ posts, highlightWord, highlightTopic }: PostListProps
     );
   }
 
-  const highlightTerm = highlightWord || highlightTopic;
-
   return (
     <ScrollArea className="h-full">
         <div className="space-y-4 pr-4">
         {sortedPosts.map((post) => {
-            const term = highlightTerm ? highlightTerm.toLowerCase() : null;
-            const isDimmed = term && 
-              !(post.title.toLowerCase().includes(term) || 
-              post.content.toLowerCase().includes(term));
+            const isDimmed = highlightTerm && !(textMatches(post.title, highlightTerm) || textMatches(post.content, highlightTerm));
 
             return (
                 <Card key={post.id} className={cn("transition-opacity", isDimmed && "opacity-40")}>
