@@ -16,15 +16,16 @@ interface PostListProps {
   highlightTopic: string | null;
 }
 
+// This helper function mimics the text cleaning used during topic/word generation.
+const textMatches = (text: string, term: string | null): boolean => {
+  if (!term || !text) return false;
+  // Normalize text by converting to lowercase and replacing punctuation with spaces,
+  // which is how the topics and words are generated.
+  const normalizedText = text.toLowerCase().replace(/[^\w\s']/g, ' ');
+  return normalizedText.includes(term);
+};
+
 export function PostList({ posts, highlightWord, highlightTopic }: PostListProps) {
-  // This helper function mimics the text cleaning used during topic/word generation.
-  const textMatches = (text: string, term: string | null): boolean => {
-    if (!term || !text) return false;
-    // Normalize text by converting to lowercase and replacing punctuation with spaces,
-    // which is how the topics and words are generated.
-    const normalizedText = text.toLowerCase().replace(/[^\w\s']/g, ' ');
-    return normalizedText.includes(term);
-  };
 
   const highlightTerm = useMemo(() => {
     const term = highlightWord || highlightTopic;
