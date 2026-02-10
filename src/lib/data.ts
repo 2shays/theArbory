@@ -127,10 +127,11 @@ export async function getWordFrequency(posts: Post[]): Promise<WordCount[]> {
 
 export async function getPosts(): Promise<Post[]> {
     try {
-        // 1. Fetch all sources
+        // 1. Fetch only reddit sources to simplify
         const { data: sourcesData, error: sourcesError } = await supabase
             .from('sources')
-            .select('id, name, type, url');
+            .select('id, name, type')
+            .eq('type', 'reddit');
 
         if (sourcesError) {
             console.error('Error fetching sources:', sourcesError.message);
@@ -138,72 +139,63 @@ export async function getPosts(): Promise<Post[]> {
         }
 
         if (!sourcesData || sourcesData.length === 0) {
-            console.warn("No sources found in the database.");
+            console.warn("No reddit sources found in the database.");
             return [];
         }
 
         const sourcesMap = new Map(sourcesData.map(s => [s.id, { name: s.name, type: s.type }]));
+        
+        const fetchedPosts: any[] = [];
+        const fetchedComments: any[] = [];
+        const authors = new Set<string>();
 
-        // 2. Create an array of promises to fetch posts for each source in parallel
-        const postPromises = sourcesData.map(source => 
-            supabase
+        // 2. Sequentially process each source to ensure limits are respected
+        for (const source of sourcesData) {
+            // 3. Fetch 1 post for the current source
+            const { data: postData, error: postError } = await supabase
                 .from('posts')
                 .select('id, title, external_id, published_at, content, source_id')
                 .eq('source_id', source.id)
                 .order('published_at', { ascending: false })
-                .limit(1)
-        );
+                .limit(1); // <-- LIMIT TO 1 POST
 
-        const postResults = await Promise.all(postPromises);
-        
-        let allPosts: any[] = [];
-        postResults.forEach(result => {
-            if (result.error) {
-                console.error('Error fetching posts for a source:', result.error.message);
-            } else if (result.data) {
-                allPosts.push(...result.data);
+            if (postError) {
+                console.error(`Error fetching post for source ${source.name}:`, postError.message);
+                continue; // Skip to next source on error
             }
-        });
 
-        if (allPosts.length === 0) {
-            console.warn("No posts found for any of the sources.");
-            return [];
-        }
+            if (postData && postData.length > 0) {
+                const post = postData[0];
+                fetchedPosts.push(post);
 
-        const postsMap = new Map(allPosts.map((p: any) => [p.id, { title: p.title, source_id: p.source_id }]));
-        const allPostIds = allPosts.map(p => p.id);
+                // 4. Fetch 1 comment for that specific post
+                const { data: commentData, error: commentError } = await supabase
+                    .from('comments')
+                    .select('id, post_id, external_id, content, author, published_at')
+                    .eq('post_id', post.id)
+                    .order('published_at', { ascending: false })
+                    .limit(1); // <-- LIMIT TO 1 COMMENT
 
-        // 3. Fetch all comments for the retrieved posts in one go.
-        const { data: allCommentsData, error: commentsError } = await supabase
-            .from('comments')
-            .select('id, post_id, external_id, content, author, published_at')
-            .in('post_id', allPostIds)
-            .order('published_at', { ascending: false });
+                if (commentError) {
+                    console.error(`Error fetching comment for post ${post.id}:`, commentError.message);
+                }
 
-        if (commentsError) {
-            console.error('Error fetching comments:', commentsError.message);
-            // Continue without comments if this fails, but log the error.
-        }
-
-        // Manually group and limit comments to 1 per post after fetching
-        const commentsByPost = (allCommentsData || []).reduce((acc, comment) => {
-            const postId = comment.post_id;
-            if (!acc[postId]) acc[postId] = [];
-            if (acc[postId].length < 1) { // Apply 1 comment limit here
-                acc[postId].push(comment);
+                if (commentData && commentData.length > 0) {
+                    const comment = commentData[0];
+                    fetchedComments.push(comment);
+                    if (comment.author) {
+                        authors.add(comment.author.toLowerCase());
+                    }
+                }
             }
-            return acc;
-        }, {} as Record<string, any[]>);
-
-        const limitedComments = Object.values(commentsByPost).flat();
-
-        // 4. Create a unified set of authors for cleaning text
-        const authors = new Set(limitedComments.map((c: any) => c.author?.toLowerCase()).filter(Boolean));
+        }
         
         // 5. Map raw data to the final Post type
-        const mappedPosts: Post[] = allPosts.map((p: any) => {
+        const postsMap = new Map(fetchedPosts.map((p: any) => [p.id, { title: p.title, source_id: p.source_id }]));
+
+        const mappedPosts: Post[] = fetchedPosts.map((p: any) => {
             const sourceInfo = sourcesMap.get(p.source_id);
-            const link = sourceInfo?.type === 'reddit' ? `https://www.reddit.com${p.external_id}` : p.external_id;
+            const link = `https://www.reddit.com${p.external_id}`;
             return {
                 id: p.id,
                 title: p.title || 'Untitled Post',
@@ -213,16 +205,16 @@ export async function getPosts(): Promise<Post[]> {
                 content: cleanText(p.content || '', authors),
                 subreddit: sourceInfo?.name,
                 type: 'post',
-                sourceType: sourceInfo?.type as ('reddit' | 'external'),
+                sourceType: 'reddit',
             };
         });
 
         const mappedComments: Post[] = [];
-        limitedComments.forEach((c: any) => {
+        fetchedComments.forEach((c: any) => {
             const parentPost = postsMap.get(c.post_id);
             if (parentPost) {
                 const sourceInfo = sourcesMap.get(parentPost.source_id);
-                const link = sourceInfo?.type === 'reddit' ? `https://www.reddit.com${c.external_id}` : c.external_id;
+                const link = `https://www.reddit.com${c.external_id}`;
                 mappedComments.push({
                     id: c.id,
                     title: `Comment in: "${parentPost.title}"`,
@@ -232,7 +224,7 @@ export async function getPosts(): Promise<Post[]> {
                     content: cleanText(c.content || '', authors),
                     subreddit: sourceInfo?.name,
                     type: 'comment',
-                    sourceType: sourceInfo?.type as ('reddit' | 'external'),
+                    sourceType: 'reddit',
                 });
             }
         });

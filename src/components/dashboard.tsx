@@ -82,7 +82,7 @@ export function RedditTrendsDashboard({
 
   const numPosts = posts.filter(p => p.type === 'post').length;
   const numComments = posts.filter(p => p.type === 'comment').length;
-  const numSources = subreddits.length + otherSources.length;
+  const numSources = new Set(posts.map(p => p.subreddit).filter(Boolean)).size;
 
   return (
     <div className="flex flex-col gap-8">
