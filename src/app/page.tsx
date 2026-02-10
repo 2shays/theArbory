@@ -137,6 +137,54 @@ function DisclaimerDialog() {
   );
 }
 
+function UsageDisclaimerDialog() {
+  return (
+    <Dialog>
+      <DialogTrigger asChild>
+        <Button variant="secondary">Usage & Costs</Button>
+      </DialogTrigger>
+      <DialogContent className="max-w-2xl">
+        <DialogHeader>
+          <DialogTitle>Usage, Costs, and Free Plan Considerations</DialogTitle>
+        </DialogHeader>
+        <ScrollArea className="max-h-[60vh] pr-4">
+          <div className="space-y-4 text-sm text-muted-foreground">
+            <p>This application is built using several cloud services, each with its own free usage tier. While powerful, it's important to understand how your activity impacts these free limits, especially after publishing the app for wider use.</p>
+
+            <h4 className="font-semibold text-foreground mt-4">1. Hosting (Firebase App Hosting)</h4>
+            <p>Your application is hosted on Firebase App Hosting. The free tier is generous for personal projects and internal tools but is based on traffic (e.g., instance hours, data egress). High traffic could lead to costs.</p>
+
+            <h4 className="font-semibold text-foreground mt-4">2. Database (Supabase)</h4>
+            <p>The backend database for storing sources, posts, and comments is provided by Supabase. Their free tier has limits on database size, monthly API requests, and concurrent connections.</p>
+            <ul className="list-disc space-y-1 pl-5">
+              <li><strong>Primary Usage Driver:</strong> The biggest impact on your API quota is loading the dashboard. Each time the main page is opened or refreshed, the app fetches all recent posts and comments. Frequent use by many users can exhaust the free API request limit.</li>
+              <li><strong>Database Growth:</strong> The database stores every post and comment fetched from your RSS sources. Over time, this will grow and may exceed the free storage limit (e.g., 500MB). There is currently no automated data cleanup.</li>
+            </ul>
+
+            <h4 className="font-semibold text-foreground mt-4">3. AI Content Generation (Google AI Platform)</h4>
+            <p>The "AI-Powered Content Strategy" feature uses Google's Gemini models via the Google AI Platform. There is a free tier, but usage is measured in "tokens" (pieces of words).</p>
+             <ul className="list-disc space-y-1 pl-5">
+               <li><strong>Primary Usage Driver:</strong> Clicking the "Generate Ideas" button is what triggers usage. The number of tokens used depends on the total amount of text in the posts and comments being analyzed. Analyzing a large number of discussions will consume more of your free quota.</li>
+            </ul>
+
+            <div className="border-t my-4"></div>
+
+            <h3 className="text-base font-semibold text-foreground">Monitoring Your Usage</h3>
+            <p className="font-bold">It is not feasible to build an accurate usage meter directly into this app.</p>
+            <p>To accurately monitor your consumption and set up billing alerts to prevent unexpected charges, you must use the official provider dashboards:</p>
+            <ul className="list-disc space-y-1 pl-5">
+              <li><strong>Firebase Console:</strong> For hosting usage.</li>
+              <li><strong>Supabase Dashboard:</strong> For database usage and API requests.</li>
+              <li><strong>Google Cloud Console:</strong> For AI model usage (Genkit/Gemini).</li>
+            </ul>
+             <p className="pt-2"><strong>Conclusion:</strong> This tool is optimized for internal, small-scale social listening. If you plan to scale its use, be mindful of these limits and monitor your dashboards regularly.</p>
+          </div>
+        </ScrollArea>
+      </DialogContent>
+    </Dialog>
+  );
+}
+
 
 export default function Home() {
   const { subreddits, otherSources, isLoaded } = useSubreddits();
@@ -213,6 +261,7 @@ export default function Home() {
             Manage Subreddits
           </Button>
         </Link>
+        <UsageDisclaimerDialog />
         <DisclaimerDialog />
       </div>
 
