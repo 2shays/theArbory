@@ -149,13 +149,13 @@ export async function getPosts(): Promise<Post[]> {
 
         // 2. Sequentially process each source to guarantee data from all of them
         for (const source of sourcesData) {
-            // Fetch 5 most recent posts for this source
+            // Fetch 1 most recent post for this source
             const { data: postsForSource, error: postsError } = await supabase
                 .from('posts')
                 .select('id, title, external_id, published_at, content, source_id')
                 .eq('source_id', source.id)
                 .order('published_at', { ascending: false })
-                .limit(5);
+                .limit(1);
 
             if (postsError) {
                 console.error(`Error fetching posts for source ${source.name}:`, postsError.message);
@@ -176,11 +176,11 @@ export async function getPosts(): Promise<Post[]> {
                 if (commentsError) {
                     console.error(`Error fetching comments for source ${source.name}:`, commentsError.message);
                 } else if (commentsForSource) {
-                    // Manually limit to 5 comments per post
+                    // Manually limit to 1 comment per post
                     const commentsByPost = commentsForSource.reduce((acc, comment) => {
                         const postId = comment.post_id;
                         if (!acc[postId]) acc[postId] = [];
-                        if (acc[postId].length < 5) acc[postId].push(comment); // Apply 5 comment limit
+                        if (acc[postId].length < 1) acc[postId].push(comment); // Apply 1 comment limit
                         return acc;
                     }, {} as Record<string, any[]>);
 
