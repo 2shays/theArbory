@@ -127,74 +127,80 @@ export async function getWordFrequency(posts: Post[]): Promise<WordCount[]> {
 
 export async function getPosts(): Promise<Post[]> {
     try {
-        // 1. Fetch all sources to map them to posts and comments
+        // 1. Fetch all sources
         const { data: sourcesData, error: sourcesError } = await supabase
             .from('sources')
             .select('id, name, type, url');
 
         if (sourcesError) {
-            console.error('Error fetching sources from Supabase:', sourcesError.message || sourcesError);
-            return [];
+            console.error('Error fetching sources:', sourcesError.message);
+            throw sourcesError;
         }
-        
+
         if (!sourcesData || sourcesData.length === 0) {
-            console.warn(`Supabase query for 'sources' returned no data.`);
+            console.warn("No sources found in the database.");
             return [];
         }
 
         const sourcesMap = new Map(sourcesData.map(s => [s.id, { name: s.name, type: s.type }]));
 
-        let allPosts: any[] = [];
-        let allComments: any[] = [];
-
-        // 2. Sequentially process each source to guarantee data from all of them
-        for (const source of sourcesData) {
-            // Fetch 1 most recent post for this source
-            const { data: postsForSource, error: postsError } = await supabase
+        // 2. Create an array of promises to fetch posts for each source in parallel
+        const postPromises = sourcesData.map(source => 
+            supabase
                 .from('posts')
                 .select('id, title, external_id, published_at, content, source_id')
                 .eq('source_id', source.id)
                 .order('published_at', { ascending: false })
-                .limit(1);
+                .limit(5)
+        );
 
-            if (postsError) {
-                console.error(`Error fetching posts for source ${source.name}:`, postsError.message);
-                continue; // Skip to the next source if this one fails
+        const postResults = await Promise.all(postPromises);
+        
+        let allPosts: any[] = [];
+        postResults.forEach(result => {
+            if (result.error) {
+                console.error('Error fetching posts for a source:', result.error.message);
+            } else if (result.data) {
+                allPosts.push(...result.data);
             }
-            
-            if (postsForSource && postsForSource.length > 0) {
-                allPosts.push(...postsForSource);
-                const postIdsForSource = postsForSource.map(p => p.id);
+        });
 
-                // Fetch all comments for the posts from this source
-                const { data: commentsForSource, error: commentsError } = await supabase
-                    .from('comments')
-                    .select('id, post_id, external_id, content, author, published_at')
-                    .in('post_id', postIdsForSource)
-                    .order('published_at', { ascending: false });
-
-                if (commentsError) {
-                    console.error(`Error fetching comments for source ${source.name}:`, commentsError.message);
-                } else if (commentsForSource) {
-                    // Manually limit to 1 comment per post
-                    const commentsByPost = commentsForSource.reduce((acc, comment) => {
-                        const postId = comment.post_id;
-                        if (!acc[postId]) acc[postId] = [];
-                        if (acc[postId].length < 1) acc[postId].push(comment); // Apply 1 comment limit
-                        return acc;
-                    }, {} as Record<string, any[]>);
-
-                    const limitedComments = Object.values(commentsByPost).flat();
-                    allComments.push(...limitedComments);
-                }
-            }
+        if (allPosts.length === 0) {
+            console.warn("No posts found for any of the sources.");
+            return [];
         }
 
-        // 3. Create a unified set of authors for cleaning text
-        const authors = new Set(allComments.map((c: any) => c.author?.toLowerCase()).filter(Boolean));
         const postsMap = new Map(allPosts.map((p: any) => [p.id, { title: p.title, source_id: p.source_id }]));
+        const allPostIds = allPosts.map(p => p.id);
+
+        // 3. Fetch all comments for the retrieved posts in one go.
+        const { data: allCommentsData, error: commentsError } = await supabase
+            .from('comments')
+            .select('id, post_id, external_id, content, author, published_at')
+            .in('post_id', allPostIds)
+            .order('published_at', { ascending: false });
+
+        if (commentsError) {
+            console.error('Error fetching comments:', commentsError.message);
+            // Continue without comments if this fails, but log the error.
+        }
+
+        // Manually group and limit comments to 5 per post after fetching
+        const commentsByPost = (allCommentsData || []).reduce((acc, comment) => {
+            const postId = comment.post_id;
+            if (!acc[postId]) acc[postId] = [];
+            if (acc[postId].length < 5) { // Apply 5 comment limit here
+                acc[postId].push(comment);
+            }
+            return acc;
+        }, {} as Record<string, any[]>);
+
+        const limitedComments = Object.values(commentsByPost).flat();
+
+        // 4. Create a unified set of authors for cleaning text
+        const authors = new Set(limitedComments.map((c: any) => c.author?.toLowerCase()).filter(Boolean));
         
-        // 4. Map raw post data to the Post type with cleaned content
+        // 5. Map raw data to the final Post type
         const mappedPosts: Post[] = allPosts.map((p: any) => {
             const sourceInfo = sourcesMap.get(p.source_id);
             const link = sourceInfo?.type === 'reddit' ? `https://www.reddit.com${p.external_id}` : p.external_id;
@@ -211,9 +217,8 @@ export async function getPosts(): Promise<Post[]> {
             };
         });
 
-        // 5. Map raw comment data to the Post type with cleaned content
         const mappedComments: Post[] = [];
-        allComments.forEach((c: any) => {
+        limitedComments.forEach((c: any) => {
             const parentPost = postsMap.get(c.post_id);
             if (parentPost) {
                 const sourceInfo = sourcesMap.get(parentPost.source_id);
