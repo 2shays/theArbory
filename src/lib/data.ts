@@ -152,7 +152,7 @@ export async function getPosts(): Promise<Post[]> {
             .from('posts')
             .select('id, title, external_id, published_at, content, source_id')
             .order('published_at', { ascending: false })
-            .limit(25);
+            .limit(100);
 
         if (postsError) {
             console.error('Error fetching posts from Supabase:', postsError.message || postsError);
