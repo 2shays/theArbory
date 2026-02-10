@@ -134,78 +134,68 @@ export async function getPosts(): Promise<Post[]> {
 
         if (sourcesError) {
             console.error('Error fetching sources from Supabase:', sourcesError.message || sourcesError);
-            if (sourcesError.message.includes("permission denied")) {
-                console.error("Supabase hint: This error suggests RLS is enabled on the 'sources' table. Please disable it.");
-            }
             return [];
         }
         
         if (!sourcesData || sourcesData.length === 0) {
-            console.warn(`Supabase query for 'sources' returned no data. Please ensure the table is populated.`);
+            console.warn(`Supabase query for 'sources' returned no data.`);
             return [];
         }
 
-        const sourcesMap = new Map(sourcesData.map(s => [s.id, { name: s.name, type: s.type, url: s.url }]));
+        const sourcesMap = new Map(sourcesData.map(s => [s.id, { name: s.name, type: s.type }]));
 
-        // 2. Sequentially fetch 5 most recent posts for each source to ensure all sources are queried
-        let postsData: any[] = [];
+        let allPosts: any[] = [];
+        let allComments: any[] = [];
+
+        // 2. Sequentially process each source to guarantee data from all of them
         for (const source of sourcesData) {
-            const { data, error: postsError } = await supabase
+            // Fetch 5 most recent posts for this source
+            const { data: postsForSource, error: postsError } = await supabase
                 .from('posts')
                 .select('id, title, external_id, published_at, content, source_id')
                 .eq('source_id', source.id)
                 .order('published_at', { ascending: false })
                 .limit(5);
-            
+
             if (postsError) {
                 console.error(`Error fetching posts for source ${source.name}:`, postsError.message);
-                // Continue to next source if one fails
-            } else if (data) {
-                postsData = postsData.concat(data);
+                continue; // Skip to the next source if this one fails
             }
-        }
-        
-        // 3. Fetch recent comments for all the posts we've just fetched
-        const postIds = postsData.map(p => p.id);
-        let allComments: any[] = [];
-        if (postIds.length > 0) {
-             const { data, error: commentsError } = await supabase
-                .from('comments')
-                .select('id, post_id, external_id, content, author, published_at')
-                .in('post_id', postIds)
-                .order('published_at', { ascending: false });
+            
+            if (postsForSource && postsForSource.length > 0) {
+                allPosts.push(...postsForSource);
+                const postIdsForSource = postsForSource.map(p => p.id);
 
-            if (commentsError) {
-                console.error('Error fetching comments from Supabase:', commentsError.message || commentsError);
-                if (commentsError.message.includes("permission denied")) {
-                    console.error("Supabase hint: This error suggests RLS is enabled on the 'comments' table. Please disable it.");
+                // Fetch all comments for the posts from this source
+                const { data: commentsForSource, error: commentsError } = await supabase
+                    .from('comments')
+                    .select('id, post_id, external_id, content, author, published_at')
+                    .in('post_id', postIdsForSource)
+                    .order('published_at', { ascending: false });
+
+                if (commentsError) {
+                    console.error(`Error fetching comments for source ${source.name}:`, commentsError.message);
+                } else if (commentsForSource) {
+                    // Manually limit to 5 comments per post
+                    const commentsByPost = commentsForSource.reduce((acc, comment) => {
+                        const postId = comment.post_id;
+                        if (!acc[postId]) acc[postId] = [];
+                        if (acc[postId].length < 5) acc[postId].push(comment); // Apply 5 comment limit
+                        return acc;
+                    }, {} as Record<string, any[]>);
+
+                    const limitedComments = Object.values(commentsByPost).flat();
+                    allComments.push(...limitedComments);
                 }
-            } else if(data) {
-                allComments = data;
             }
         }
 
-        // 4. Group comments by post and limit to 5 per post
-        const commentsByPost = allComments.reduce((acc, comment) => {
-            const postId = comment.post_id;
-            if (!acc[postId]) {
-                acc[postId] = [];
-            }
-            if (acc[postId].length < 5) {
-                acc[postId].push(comment);
-            }
-            return acc;
-        }, {} as Record<string, any[]>);
-
-        const commentsData = Object.values(commentsByPost).flat();
-
-
-        // 5. Create authors set for cleaning
-        const authors = new Set(commentsData.map((c: any) => c.author?.toLowerCase()).filter(Boolean));
-        const postsMap = new Map(postsData.map((p: any) => [p.id, { title: p.title, source_id: p.source_id }]));
+        // 3. Create a unified set of authors for cleaning text
+        const authors = new Set(allComments.map((c: any) => c.author?.toLowerCase()).filter(Boolean));
+        const postsMap = new Map(allPosts.map((p: any) => [p.id, { title: p.title, source_id: p.source_id }]));
         
-        // 6. Map posts with cleaned content
-        const mappedPosts: Post[] = postsData.map((p: any) => {
+        // 4. Map raw post data to the Post type with cleaned content
+        const mappedPosts: Post[] = allPosts.map((p: any) => {
             const sourceInfo = sourcesMap.get(p.source_id);
             const link = sourceInfo?.type === 'reddit' ? `https://www.reddit.com${p.external_id}` : p.external_id;
             return {
@@ -221,9 +211,9 @@ export async function getPosts(): Promise<Post[]> {
             };
         });
 
-        // 7. Map comments with cleaned content
+        // 5. Map raw comment data to the Post type with cleaned content
         const mappedComments: Post[] = [];
-        commentsData.forEach((c: any) => {
+        allComments.forEach((c: any) => {
             const parentPost = postsMap.get(c.post_id);
             if (parentPost) {
                 const sourceInfo = sourcesMap.get(parentPost.source_id);
@@ -242,7 +232,7 @@ export async function getPosts(): Promise<Post[]> {
             }
         });
         
-        // 8. Combine, sort, and return
+        // 6. Combine, sort by date, and return
         const combinedData = [...mappedPosts, ...mappedComments];
         combinedData.sort((a, b) => new Date(b.updated).getTime() - new Date(a.updated).getTime());
 
