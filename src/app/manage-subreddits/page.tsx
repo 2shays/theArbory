@@ -5,7 +5,7 @@ import { useSubreddits } from '@/hooks/use-subreddits';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
-import { X, ArrowLeft, Loader2 } from 'lucide-react';
+import { X, ArrowLeft, Loader2, PlusCircle } from 'lucide-react';
 import { useToast } from '@/hooks/use-toast';
 import { useForm } from 'react-hook-form';
 import { zodResolver } from '@hookform/resolvers/zod';
@@ -18,6 +18,7 @@ import {
   FormLabel,
   FormMessage,
 } from '@/components/ui/form';
+import { Badge } from '@/components/ui/badge';
 
 const SubredditFormSchema = z.object({
     subreddit: z.string()
@@ -32,8 +33,10 @@ const SubredditFormSchema = z.object({
 type SubredditFormValues = z.infer<typeof SubredditFormSchema>;
 
 export default function ManageSubredditsPage() {
-  const { subreddits, otherSources, addSubreddit, removeSubreddit, isLoaded } = useSubreddits();
+  const { subreddits, otherSources, addSubreddit, removeSubreddit, isLoaded, addDefaultSources } = useSubreddits();
   const { toast } = useToast();
+
+  const allSources = [...subreddits, ...otherSources].sort((a,b) => a.name.localeCompare(b.name));
 
   const form = useForm<SubredditFormValues>({
     resolver: zodResolver(SubredditFormSchema),
@@ -65,8 +68,15 @@ export default function ManageSubredditsPage() {
 
       <Card>
         <CardHeader>
-          <CardTitle>Manage Subreddits</CardTitle>
-          <CardDescription>Add or remove subreddits to include in your feed. Enter the name only (e.g., "technology").</CardDescription>
+            <div className="flex flex-col sm:flex-row justify-between items-start sm:items-center gap-2">
+                <div>
+                  <CardTitle>Manage Sources</CardTitle>
+                  <CardDescription>Add or remove subreddits to include in your feed.</CardDescription>
+                </div>
+                <Button variant="outline" onClick={addDefaultSources}>
+                    <PlusCircle className="mr-2 h-4 w-4" /> Add Default Sources
+                </Button>
+            </div>
         </CardHeader>
         <CardContent>
           <Form {...form}>
@@ -78,52 +88,42 @@ export default function ManageSubredditsPage() {
                     <FormItem className="flex-1">
                       <FormLabel className="sr-only">Subreddit Name</FormLabel>
                       <FormControl>
-                        <Input placeholder="e.g., technology" {...field} />
+                        <Input placeholder="Add subreddit, e.g., technology" {...field} />
                       </FormControl>
                       <FormMessage />
                     </FormItem>
                   )}
                 />
-              <Button type="submit">Add</Button>
+              <Button type="submit">Add Subreddit</Button>
             </form>
           </Form>
 
-          <h3 className="text-lg font-medium mb-4">Active Subreddits</h3>
-          {subreddits.length > 0 ? (
+          <h3 className="text-lg font-medium mb-4">Active Sources</h3>
+          {allSources.length > 0 ? (
             <ul className="space-y-2">
-              {subreddits.map((sub) => {
-                const displayName = sub.name.replace(/^[rR]\//i, '').replace(/\/+$/, '');
+              {allSources.map((source) => {
+                const displayName = source.type === 'reddit' ? `r/${source.name}` : source.name;
                 return (
-                  <li key={sub.id} className="flex items-center justify-between p-2 rounded-md border bg-card-foreground/5">
-                    <span>r/{displayName}</span>
-                    <Button variant="ghost" size="icon" onClick={() => removeSubreddit(sub.id)}>
+                  <li key={source.id} className="flex items-center justify-between p-2 rounded-md border bg-card-foreground/5">
+                    <div className="flex items-center gap-4">
+                      <span>{displayName}</span>
+                      <Badge variant={source.type === 'reddit' ? 'secondary' : 'outline'}>
+                        {source.type}
+                      </Badge>
+                    </div>
+                    <Button variant="ghost" size="icon" onClick={() => removeSubreddit(source.id)}>
                       <X className="h-4 w-4" />
-                      <span className="sr-only">Remove r/{displayName}</span>
+                      <span className="sr-only">Remove {displayName}</span>
                     </Button>
                   </li>
                 );
               })}
             </ul>
           ) : (
-            <p className="text-center text-muted-foreground py-4">No subreddits added yet.</p>
-          )}
-        </CardContent>
-      </Card>
-
-      <Card className="mt-8">
-        <CardHeader>
-          <CardTitle>Other News Sources</CardTitle>
-          <CardDescription>These RSS feeds are also included from your database.</CardDescription>
-        </CardHeader>
-        <CardContent>
-           {otherSources.length > 0 ? (
-            <ul className="space-y-2">
-              {otherSources.map(source => (
-                  <li key={source.id} className="flex items-center p-2 rounded-md border bg-card-foreground/5"><span>{source.name}</span></li>
-              ))}
-            </ul>
-          ) : (
-             <p className="text-center text-muted-foreground py-4">No other sources found.</p>
+            <div className="text-center text-muted-foreground py-8 border-2 border-dashed rounded-lg">
+                <p className="mb-2">No sources added yet.</p>
+                <p className="text-sm">Click "Add Default Sources" to get started.</p>
+            </div>
           )}
         </CardContent>
       </Card>

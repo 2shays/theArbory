@@ -12,48 +12,71 @@ export async function GET() {
   }
 }
 
-// POST a new source (add subreddit)
+// POST a new source (add subreddit OR external feed)
 export async function POST(request: Request) {
   try {
-    const { name } = await request.json();
-    // Aggressively sanitize the name to get just the subreddit
-    const sanitizedName = name
-      .trim()
-      .replace(/^(https?:\/\/)?(www\.)?reddit\.com\/r\//i, '') // Remove full URL parts
-      .replace(/^[rR]\//i, '') // Remove leading r/
-      .replace(/\/+$/, '') // Remove trailing slashes
-      .replace(/\s/g, ''); // Remove any remaining spaces
+    const body = await request.json();
+    const { name, type = 'reddit', url } = body;
 
-    if (!sanitizedName) {
-      return NextResponse.json({ error: 'Subreddit name cannot be empty.' }, { status: 400 });
+    if (!name) {
+      return NextResponse.json({ error: 'Source name cannot be empty.' }, { status: 400 });
     }
-    
-    // Final check for any stray slashes that might have been pasted
-    if (sanitizedName.includes('/')) {
-        return NextResponse.json({ error: 'Subreddit name cannot contain slashes.' }, { status: 400 });
+
+    let sourceToInsert;
+
+    if (type === 'reddit') {
+      const sanitizedName = name
+        .trim()
+        .replace(/^(https?:\/\/)?(www\.)?reddit\.com\/r\//i, '')
+        .replace(/^[rR]\//i, '')
+        .replace(/\/+$/, '')
+        .replace(/\s/g, '');
+
+      if (!sanitizedName || sanitizedName.includes('/')) {
+        return NextResponse.json({ error: 'Invalid subreddit name provided for type "reddit".' }, { status: 400 });
+      }
+
+      sourceToInsert = {
+        name: sanitizedName,
+        type: 'reddit',
+        url: `https://www.reddit.com/r/${sanitizedName}/.rss`,
+      };
+    } else if (type === 'external') {
+      if (!url) {
+        return NextResponse.json({ error: 'A URL is required for external sources.' }, { status: 400 });
+      }
+      try {
+        new URL(url); // Validate URL format
+      } catch (_) {
+        return NextResponse.json({ error: 'Invalid URL format for external source.' }, { status: 400 });
+      }
+      sourceToInsert = {
+        name: name.trim(),
+        type: 'external',
+        url,
+      };
+    } else {
+      return NextResponse.json({ error: `Invalid source type: ${type}` }, { status: 400 });
     }
 
     const { data, error } = await supabase
       .from('sources')
-      .insert({
-        name: sanitizedName,
-        type: 'reddit',
-        url: `https://www.reddit.com/r/${sanitizedName}/.rss`,
-      })
+      .insert(sourceToInsert)
       .select();
 
     if (error) {
-        if (error.code === '23505') { // unique_violation
-             return NextResponse.json({ error: `Subreddit 'r/${sanitizedName}' already exists.` }, { status: 409 });
-        }
-        throw error;
+      if (error.code === '23505') { // unique_violation
+        return NextResponse.json({ error: `Source '${sourceToInsert.name}' already exists.` }, { status: 409 });
+      }
+      throw error;
     }
-    
+
     return NextResponse.json(data);
   } catch (error: any) {
     return NextResponse.json({ error: error.message }, { status: 500 });
   }
 }
+
 
 // DELETE a source
 export async function DELETE(request: Request) {
