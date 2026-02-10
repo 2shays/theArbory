@@ -5,7 +5,7 @@ import { useSubreddits } from '@/hooks/use-subreddits';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
-import { X, ArrowLeft, Loader2, PlusCircle } from 'lucide-react';
+import { X, ArrowLeft, Loader2, Rss } from 'lucide-react';
 import { useToast } from '@/hooks/use-toast';
 import { useForm } from 'react-hook-form';
 import { zodResolver } from '@hookform/resolvers/zod';
@@ -19,6 +19,7 @@ import {
   FormMessage,
 } from '@/components/ui/form';
 import { Badge } from '@/components/ui/badge';
+import { Separator } from '@/components/ui/separator';
 
 const SubredditFormSchema = z.object({
     subreddit: z.string()
@@ -33,10 +34,11 @@ const SubredditFormSchema = z.object({
 type SubredditFormValues = z.infer<typeof SubredditFormSchema>;
 
 export default function ManageSubredditsPage() {
-  const { subreddits, otherSources, addSubreddit, removeSubreddit, isLoaded, addDefaultSources } = useSubreddits();
+  const { subreddits, otherSources, addSubreddit, removeSubreddit, isLoaded } = useSubreddits();
   const { toast } = useToast();
 
-  const allSources = [...subreddits, ...otherSources].sort((a,b) => a.name.localeCompare(b.name));
+  const sortedSubreddits = [...subreddits].sort((a,b) => a.name.localeCompare(b.name));
+  const sortedOtherSources = [...otherSources].sort((a,b) => a.name.localeCompare(b.name));
 
   const form = useForm<SubredditFormValues>({
     resolver: zodResolver(SubredditFormSchema),
@@ -59,8 +61,8 @@ export default function ManageSubredditsPage() {
   }
 
   return (
-    <main className="container mx-auto max-w-2xl p-4 md:p-8">
-        <div className="mb-8 flex flex-col sm:flex-row gap-2">
+    <main className="container mx-auto max-w-2xl p-4 md:p-8 space-y-8">
+        <div className="flex flex-col sm:flex-row gap-2">
             <Link href="/" passHref>
                 <Button variant="outline"><ArrowLeft className="mr-2 h-4 w-4" /> Back to Dashboard</Button>
             </Link>
@@ -68,15 +70,8 @@ export default function ManageSubredditsPage() {
 
       <Card>
         <CardHeader>
-            <div className="flex flex-col sm:flex-row justify-between items-start sm:items-center gap-2">
-                <div>
-                  <CardTitle>Manage Sources</CardTitle>
-                  <CardDescription>Add or remove subreddits to include in your feed.</CardDescription>
-                </div>
-                <Button variant="outline" onClick={addDefaultSources}>
-                    <PlusCircle className="mr-2 h-4 w-4" /> Add Default Sources
-                </Button>
-            </div>
+            <CardTitle>Manage Your Subreddits</CardTitle>
+            <CardDescription>Add or remove subreddits to include in your feed.</CardDescription>
         </CardHeader>
         <CardContent>
           <Form {...form}>
@@ -98,33 +93,55 @@ export default function ManageSubredditsPage() {
             </form>
           </Form>
 
-          <h3 className="text-lg font-medium mb-4">Active Sources</h3>
-          {allSources.length > 0 ? (
+          <h3 className="text-lg font-medium mb-4">Your Active Subreddits</h3>
+          {sortedSubreddits.length > 0 ? (
             <ul className="space-y-2">
-              {allSources.map((source) => {
-                const displayName = source.type === 'reddit' ? `r/${source.name}` : source.name;
-                return (
+              {sortedSubreddits.map((source) => (
                   <li key={source.id} className="flex items-center justify-between p-2 rounded-md border bg-card-foreground/5">
                     <div className="flex items-center gap-4">
-                      <span>{displayName}</span>
-                      <Badge variant={source.type === 'reddit' ? 'secondary' : 'outline'}>
-                        {source.type}
-                      </Badge>
+                      <span>{`r/${source.name}`}</span>
+                      <Badge variant='secondary'>{source.type}</Badge>
                     </div>
                     <Button variant="ghost" size="icon" onClick={() => removeSubreddit(source.id)}>
                       <X className="h-4 w-4" />
-                      <span className="sr-only">Remove {displayName}</span>
+                      <span className="sr-only">Remove r/{source.name}</span>
                     </Button>
                   </li>
-                );
-              })}
+                )
+              )}
             </ul>
           ) : (
             <div className="text-center text-muted-foreground py-8 border-2 border-dashed rounded-lg">
-                <p className="mb-2">No sources added yet.</p>
-                <p className="text-sm">Click "Add Default Sources" to get started.</p>
+                <p>No subreddits added yet.</p>
             </div>
           )}
+        </CardContent>
+      </Card>
+
+      <Card>
+        <CardHeader>
+            <CardTitle>Default News Sources</CardTitle>
+            <CardDescription>These external RSS feeds are included by default and cannot be removed.</CardDescription>
+        </CardHeader>
+        <CardContent>
+            {sortedOtherSources.length > 0 ? (
+                <ul className="space-y-2">
+                {sortedOtherSources.map((source) => (
+                    <li key={source.id} className="flex items-center justify-between p-2 rounded-md border bg-card-foreground/5">
+                        <div className="flex items-center gap-4">
+                        <span>{source.name}</span>
+                        <Badge variant='outline'>{source.type}</Badge>
+                        </div>
+                        <Rss className="h-4 w-4 text-muted-foreground" />
+                    </li>
+                    )
+                )}
+                </ul>
+            ) : (
+                 <div className="text-center text-muted-foreground py-8 border-2 border-dashed rounded-lg">
+                    <p>Default sources are not available.</p>
+                </div>
+            )}
         </CardContent>
       </Card>
     </main>

@@ -105,7 +105,7 @@ export function RedditTrendsDashboard({
               </div>
               <CardDescription>Latest posts and comments. Click a word or topic below to highlight.</CardDescription>
               <p className="text-sm text-muted-foreground">
-                Analyzing {numPosts} posts and {numComments} comments from {numSources} source{numSources !== 1 ? 's' : ''}.
+                Displaying {numPosts} posts and {numComments} comments from {numSources} source{numSources !== 1 ? 's' : ''}.
               </p>
             </div>
             <div className="h-[43rem]">

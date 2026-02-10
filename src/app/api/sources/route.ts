@@ -12,52 +12,32 @@ export async function GET() {
   }
 }
 
-// POST a new source (add subreddit OR external feed)
+// POST a new source (add subreddit ONLY)
 export async function POST(request: Request) {
   try {
     const body = await request.json();
-    const { name, type = 'reddit', url } = body;
+    const { name } = body;
 
     if (!name) {
-      return NextResponse.json({ error: 'Source name cannot be empty.' }, { status: 400 });
+      return NextResponse.json({ error: 'Subreddit name cannot be empty.' }, { status: 400 });
     }
 
-    let sourceToInsert;
+    const sanitizedName = name
+      .trim()
+      .replace(/^(https?:\/\/)?(www\.)?reddit\.com\/r\//i, '')
+      .replace(/^[rR]\//i, '')
+      .replace(/\/+$/, '')
+      .replace(/\s/g, '');
 
-    if (type === 'reddit') {
-      const sanitizedName = name
-        .trim()
-        .replace(/^(https?:\/\/)?(www\.)?reddit\.com\/r\//i, '')
-        .replace(/^[rR]\//i, '')
-        .replace(/\/+$/, '')
-        .replace(/\s/g, '');
-
-      if (!sanitizedName || sanitizedName.includes('/')) {
-        return NextResponse.json({ error: 'Invalid subreddit name provided for type "reddit".' }, { status: 400 });
-      }
-
-      sourceToInsert = {
-        name: sanitizedName,
-        type: 'reddit',
-        url: `https://www.reddit.com/r/${sanitizedName}/.rss`,
-      };
-    } else if (type === 'external') {
-      if (!url) {
-        return NextResponse.json({ error: 'A URL is required for external sources.' }, { status: 400 });
-      }
-      try {
-        new URL(url); // Validate URL format
-      } catch (_) {
-        return NextResponse.json({ error: 'Invalid URL format for external source.' }, { status: 400 });
-      }
-      sourceToInsert = {
-        name: name.trim(),
-        type: 'external',
-        url,
-      };
-    } else {
-      return NextResponse.json({ error: `Invalid source type: ${type}` }, { status: 400 });
+    if (!sanitizedName || sanitizedName.includes('/')) {
+      return NextResponse.json({ error: 'Invalid subreddit name provided.' }, { status: 400 });
     }
+
+    const sourceToInsert = {
+      name: sanitizedName,
+      type: 'reddit' as const,
+      url: `https://www.reddit.com/r/${sanitizedName}/.rss`,
+    };
 
     const { data, error } = await supabase
       .from('sources')
@@ -66,7 +46,7 @@ export async function POST(request: Request) {
 
     if (error) {
       if (error.code === '23505') { // unique_violation
-        return NextResponse.json({ error: `Source '${sourceToInsert.name}' already exists.` }, { status: 409 });
+        return NextResponse.json({ error: `Source 'r/${sourceToInsert.name}' already exists.` }, { status: 409 });
       }
       throw error;
     }

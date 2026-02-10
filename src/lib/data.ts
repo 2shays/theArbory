@@ -159,13 +159,13 @@ export async function getPosts(): Promise<Post[]> {
 
         const postResults = await Promise.all(postPromises);
 
-        const postsData: any[] = [];
+        let postsData: any[] = [];
         for (const result of postResults) {
             if (result.error) {
                 // Log the error but continue, so one failed source doesn't break everything
                 console.error('Error fetching posts for a source:', result.error.message);
             } else if (result.data) {
-                postsData.push(...result.data);
+                postsData = postsData.concat(result.data);
             }
         }
         

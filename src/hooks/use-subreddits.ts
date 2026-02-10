@@ -9,15 +9,6 @@ type SourceFromDB = {
     url: string;
 }
 
-const DEFAULT_SOURCES: Omit<SourceFromDB, 'id' | 'url'> & { url?: string }[] = [
-    { name: 'sustainability', type: 'reddit' },
-    { name: 'environment', type: 'reddit' },
-    { name: 'climate', type: 'reddit' },
-    { name: 'UNEP', type: 'external', url: 'https://www.unep.org/rss.xml' },
-    { name: 'Grist', type: 'external', url: 'https://grist.org/feed/' },
-    { name: 'GreenBiz', type: 'external', url: 'https://www.greenbiz.com/rss.xml' },
-];
-
 export function useSubreddits() {
   const [sources, setSources] = useState<SourceFromDB[]>([]);
   const [isLoaded, setIsLoaded] = useState(false);
@@ -49,7 +40,7 @@ export function useSubreddits() {
     fetchSources();
   }, [fetchSources]);
   
-  const addSource = async (source: { name: string, type: 'reddit' | 'external', url?: string }) => {
+  const addSource = async (source: { name: string, type: 'reddit', url?: string }) => {
     try {
       const response = await fetch('/api/sources', {
         method: 'POST',
@@ -70,32 +61,6 @@ export function useSubreddits() {
         description: error.message,
       });
       return null;
-    }
-  };
-  
-  const addDefaultSources = async () => {
-    let addedCount = 0;
-    for (const source of DEFAULT_SOURCES) {
-      if (sources.some(s => s.name.toLowerCase() === source.name.toLowerCase() && s.type === source.type)) {
-        continue;
-      }
-      const result = await addSource(source);
-      if (result) {
-        addedCount++;
-      }
-    }
-
-    if (addedCount > 0) {
-      toast({
-        title: 'Default Sources Added',
-        description: `${addedCount} new source(s) are being added.`,
-      });
-      await fetchSources(); // Refresh the list
-    } else {
-      toast({
-        title: 'No New Sources to Add',
-        description: 'All default sources are already in your list.',
-      });
     }
   };
 
@@ -153,5 +118,5 @@ export function useSubreddits() {
   const otherSources = sources.filter(s => s.type === 'external');
 
 
-  return { subreddits, otherSources, addSubreddit, removeSubreddit, isLoaded, addDefaultSources };
+  return { subreddits, otherSources, addSubreddit, removeSubreddit, isLoaded };
 }
