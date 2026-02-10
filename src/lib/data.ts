@@ -147,23 +147,30 @@ export async function getPosts(): Promise<Post[]> {
 
         const sourcesMap = new Map(sourcesData.map(s => [s.id, { name: s.name, type: s.type, url: s.url }]));
 
-        // 2. Fetch recent posts
-        const { data: postsData, error: postsError } = await supabase
-            .from('posts')
-            .select('id, title, external_id, published_at, content, source_id')
-            .order('published_at', { ascending: false })
-            .limit(100);
+        // 2. For each source, fetch the 5 most recent posts
+        const postPromises = sourcesData.map(source => 
+            supabase
+                .from('posts')
+                .select('id, title, external_id, published_at, content, source_id')
+                .eq('source_id', source.id)
+                .order('published_at', { ascending: false })
+                .limit(5)
+        );
 
-        if (postsError) {
-            console.error('Error fetching posts from Supabase:', postsError.message || postsError);
-            if (postsError.message.includes("permission denied")) {
-                console.error("Supabase hint: This error suggests RLS is enabled on the 'posts' table. Please disable it.");
+        const postResults = await Promise.all(postPromises);
+
+        const postsData: any[] = [];
+        for (const result of postResults) {
+            if (result.error) {
+                // Log the error but continue, so one failed source doesn't break everything
+                console.error('Error fetching posts for a source:', result.error.message);
+            } else if (result.data) {
+                postsData.push(...result.data);
             }
-            return [];
         }
         
         // 3. Fetch recent comments for the posts we've just fetched
-        const postIds = (postsData || []).map(p => p.id);
+        const postIds = postsData.map(p => p.id);
         let commentsData: any[] = [];
         if (postIds.length > 0) {
              const { data, error: commentsError } = await supabase
@@ -184,10 +191,10 @@ export async function getPosts(): Promise<Post[]> {
 
         // 4. Create authors set for cleaning
         const authors = new Set(commentsData.map((c: any) => c.author?.toLowerCase()).filter(Boolean));
-        const postsMap = new Map((postsData || []).map((p: any) => [p.id, { title: p.title, source_id: p.source_id }]));
+        const postsMap = new Map(postsData.map((p: any) => [p.id, { title: p.title, source_id: p.source_id }]));
         
         // 5. Map posts with cleaned content
-        const mappedPosts: Post[] = (postsData || []).map((p: any) => {
+        const mappedPosts: Post[] = postsData.map((p: any) => {
             const sourceInfo = sourcesMap.get(p.source_id);
             const link = sourceInfo?.type === 'reddit' ? `https://www.reddit.com${p.external_id}` : p.external_id;
             return {

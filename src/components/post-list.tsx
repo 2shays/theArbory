@@ -82,7 +82,11 @@ export function PostList({ posts, highlightWord, highlightTopic }: PostListProps
                           </a>
                       </Button>
                       <div className="flex items-center gap-2">
-                        {post.type === 'post' && <Badge className="border-transparent bg-foreground text-background hover:bg-foreground/80">Post</Badge>}
+                        {post.type === 'post' && (
+                          <Badge className="border-transparent bg-foreground text-background hover:bg-foreground/80">
+                            {post.sourceType === 'external' ? 'Article' : 'Post'}
+                          </Badge>
+                        )}
                         {post.type === 'comment' && <Badge variant="outline">Comment</Badge>}
                         {post.subreddit && (
                           <Badge variant="secondary">
