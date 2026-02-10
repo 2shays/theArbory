@@ -151,7 +151,7 @@ export async function getPosts(): Promise<Post[]> {
                 .select('id, title, external_id, published_at, content, source_id')
                 .eq('source_id', source.id)
                 .order('published_at', { ascending: false })
-                .limit(5)
+                .limit(1)
         );
 
         const postResults = await Promise.all(postPromises);
@@ -185,11 +185,11 @@ export async function getPosts(): Promise<Post[]> {
             // Continue without comments if this fails, but log the error.
         }
 
-        // Manually group and limit comments to 5 per post after fetching
+        // Manually group and limit comments to 1 per post after fetching
         const commentsByPost = (allCommentsData || []).reduce((acc, comment) => {
             const postId = comment.post_id;
             if (!acc[postId]) acc[postId] = [];
-            if (acc[postId].length < 5) { // Apply 5 comment limit here
+            if (acc[postId].length < 1) { // Apply 1 comment limit here
                 acc[postId].push(comment);
             }
             return acc;
