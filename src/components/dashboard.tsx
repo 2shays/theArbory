@@ -12,6 +12,13 @@ import { Tabs, TabsContent, TabsList, TabsTrigger } from './ui/tabs';
 import { Button } from './ui/button';
 import { AIContentIdeas } from './ai-content-ideas';
 import { generateContentIdeas } from '@/ai/flows/content-ideas-flow';
+import {
+  Select,
+  SelectContent,
+  SelectItem,
+  SelectTrigger,
+  SelectValue,
+} from "@/components/ui/select"
 
 interface RedditTrendsDashboardProps {
   wordData: WordCount[];
@@ -38,6 +45,7 @@ export function RedditTrendsDashboard({
   const [selectedTopic, setSelectedTopic] = useState<string | null>(null);
   const [contentIdeas, setContentIdeas] = useState<ContentIdea[] | null>(null);
   const [isGeneratingIdeas, setIsGeneratingIdeas] = useState(false);
+  const [platform, setPlatform] = useState('LinkedIn');
 
   const filteredWordData = useMemo(() => {
     if (!removedWordsLoaded) return [];
@@ -62,7 +70,7 @@ export function RedditTrendsDashboard({
     setIsGeneratingIdeas(true);
     setContentIdeas(null);
     try {
-      const ideas = await generateContentIdeas(posts);
+      const ideas = await generateContentIdeas(posts, platform);
       setContentIdeas(ideas);
     } catch (e) {
       console.error("Error generating AI content ideas:", e);
@@ -140,22 +148,36 @@ export function RedditTrendsDashboard({
       </div>
       
       <Card>
-        <CardHeader className="flex flex-row items-start sm:items-center justify-between gap-4">
+        <CardHeader className="flex flex-col sm:flex-row items-start sm:items-center justify-between gap-4">
             <div>
                 <div className="flex items-center gap-2">
                     <Sparkles className="h-5 w-5 text-primary" />
                     <CardTitle>AI-Powered Content Strategy</CardTitle>
                 </div>
-                <CardDescription className="mt-1.5">Get AI-generated content ideas based on the current Reddit discussions.</CardDescription>
+                <CardDescription className="mt-1.5">Get AI-generated content ideas for different platforms based on the current Reddit discussions.</CardDescription>
             </div>
-            <Button onClick={handleGenerateIdeas} disabled={isGeneratingIdeas || posts.length === 0} className="shrink-0">
-                {isGeneratingIdeas ? (
-                <Loader2 className="mr-2 h-4 w-4 animate-spin" />
-                ) : (
-                <Sparkles className="mr-2 h-4 w-4" />
-                )}
-                Generate Ideas
-            </Button>
+            <div className="flex flex-col sm:flex-row items-end sm:items-center gap-2 w-full sm:w-auto">
+                <Select value={platform} onValueChange={setPlatform}>
+                    <SelectTrigger className="w-full sm:w-[180px]">
+                        <SelectValue placeholder="Select Platform" />
+                    </SelectTrigger>
+                    <SelectContent>
+                        <SelectItem value="LinkedIn">LinkedIn</SelectItem>
+                        <SelectItem value="Blog/Article">Blog/Article</SelectItem>
+                        <SelectItem value="Instagram/Facebook">Instagram/Facebook</SelectItem>
+                        <SelectItem value="Twitter">Twitter</SelectItem>
+                        <SelectItem value="YouTube">YouTube</SelectItem>
+                    </SelectContent>
+                </Select>
+                <Button onClick={handleGenerateIdeas} disabled={isGeneratingIdeas || posts.length === 0} className="shrink-0 w-full sm:w-auto">
+                    {isGeneratingIdeas ? (
+                    <Loader2 className="mr-2 h-4 w-4 animate-spin" />
+                    ) : (
+                    <Sparkles className="mr-2 h-4 w-4" />
+                    )}
+                    Generate Ideas
+                </Button>
+            </div>
         </CardHeader>
         <CardContent className="min-h-[10rem]">
             {isGeneratingIdeas && (
