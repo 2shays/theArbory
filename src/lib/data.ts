@@ -147,31 +147,27 @@ export async function getPosts(): Promise<Post[]> {
 
         const sourcesMap = new Map(sourcesData.map(s => [s.id, { name: s.name, type: s.type, url: s.url }]));
 
-        // 2. For each source, fetch the 5 most recent posts
-        const postPromises = sourcesData.map(source => 
-            supabase
+        // 2. Sequentially fetch 5 most recent posts for each source to ensure all sources are queried
+        let postsData: any[] = [];
+        for (const source of sourcesData) {
+            const { data, error: postsError } = await supabase
                 .from('posts')
                 .select('id, title, external_id, published_at, content, source_id')
                 .eq('source_id', source.id)
                 .order('published_at', { ascending: false })
-                .limit(5)
-        );
-
-        const postResults = await Promise.all(postPromises);
-
-        let postsData: any[] = [];
-        for (const result of postResults) {
-            if (result.error) {
-                // Log the error but continue, so one failed source doesn't break everything
-                console.error('Error fetching posts for a source:', result.error.message);
-            } else if (result.data) {
-                postsData = postsData.concat(result.data);
+                .limit(5);
+            
+            if (postsError) {
+                console.error(`Error fetching posts for source ${source.name}:`, postsError.message);
+                // Continue to next source if one fails
+            } else if (data) {
+                postsData = postsData.concat(data);
             }
         }
         
-        // 3. Fetch recent comments for the posts we've just fetched
+        // 3. Fetch recent comments for all the posts we've just fetched
         const postIds = postsData.map(p => p.id);
-        let commentsData: any[] = [];
+        let allComments: any[] = [];
         if (postIds.length > 0) {
              const { data, error: commentsError } = await supabase
                 .from('comments')
@@ -185,15 +181,30 @@ export async function getPosts(): Promise<Post[]> {
                     console.error("Supabase hint: This error suggests RLS is enabled on the 'comments' table. Please disable it.");
                 }
             } else if(data) {
-                commentsData = data;
+                allComments = data;
             }
         }
 
-        // 4. Create authors set for cleaning
+        // 4. Group comments by post and limit to 5 per post
+        const commentsByPost = allComments.reduce((acc, comment) => {
+            const postId = comment.post_id;
+            if (!acc[postId]) {
+                acc[postId] = [];
+            }
+            if (acc[postId].length < 5) {
+                acc[postId].push(comment);
+            }
+            return acc;
+        }, {} as Record<string, any[]>);
+
+        const commentsData = Object.values(commentsByPost).flat();
+
+
+        // 5. Create authors set for cleaning
         const authors = new Set(commentsData.map((c: any) => c.author?.toLowerCase()).filter(Boolean));
         const postsMap = new Map(postsData.map((p: any) => [p.id, { title: p.title, source_id: p.source_id }]));
         
-        // 5. Map posts with cleaned content
+        // 6. Map posts with cleaned content
         const mappedPosts: Post[] = postsData.map((p: any) => {
             const sourceInfo = sourcesMap.get(p.source_id);
             const link = sourceInfo?.type === 'reddit' ? `https://www.reddit.com${p.external_id}` : p.external_id;
@@ -210,7 +221,7 @@ export async function getPosts(): Promise<Post[]> {
             };
         });
 
-        // 6. Map comments with cleaned content
+        // 7. Map comments with cleaned content
         const mappedComments: Post[] = [];
         commentsData.forEach((c: any) => {
             const parentPost = postsMap.get(c.post_id);
@@ -231,7 +242,7 @@ export async function getPosts(): Promise<Post[]> {
             }
         });
         
-        // 7. Combine, sort, and return
+        // 8. Combine, sort, and return
         const combinedData = [...mappedPosts, ...mappedComments];
         combinedData.sort((a, b) => new Date(b.updated).getTime() - new Date(a.updated).getTime());
 
