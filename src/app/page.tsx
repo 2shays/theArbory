@@ -290,9 +290,10 @@ export default function Home() {
 
   return (
     <main className="container mx-auto p-4 md:p-8">
-      <div className="flex flex-col items-end gap-2 mb-4">
-        <div className="flex items-center gap-2">
-           <Button onClick={handleSync} disabled={isSyncing}>
+      <div className="flex justify-between items-start mb-4">
+        {/* Left side */}
+        <div className="flex flex-col items-start gap-2">
+            <Button onClick={handleSync} disabled={isSyncing}>
               {isSyncing ? (
                 <Loader2 className="mr-2 h-4 w-4 animate-spin" />
               ) : (
@@ -300,6 +301,20 @@ export default function Home() {
               )}
               {isSyncing ? 'Syncing...' : 'Sync Database'}
             </Button>
+            <div className="flex items-center text-sm text-muted-foreground gap-2 h-5">
+                { isFetchingSyncStatus ? (
+                    <Skeleton className="h-full w-56" />
+                ) : syncStatus ? (
+                    <>
+                        <Clock className="h-4 w-4" />
+                        <span>Database last updated: {formatDistanceToNow(new Date(syncStatus), { addSuffix: true })}</span>
+                    </>
+                ) : null}
+            </div>
+        </div>
+
+        {/* Right side */}
+        <div className="flex items-center gap-2">
           <Link href="/manage-subreddits">
             <Button variant="outline">
               <Settings className="mr-2 h-4 w-4" />
@@ -307,16 +322,6 @@ export default function Home() {
             </Button>
           </Link>
           <DisclaimerDialog />
-        </div>
-        <div className="flex items-center text-sm text-muted-foreground gap-2 h-5">
-            { isFetchingSyncStatus ? (
-                <Skeleton className="h-full w-56" />
-            ) : syncStatus ? (
-                <>
-                    <Clock className="h-4 w-4" />
-                    <span>Database last updated: {formatDistanceToNow(new Date(syncStatus), { addSuffix: true })}</span>
-                </>
-            ) : null}
         </div>
       </div>
 
