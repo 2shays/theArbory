@@ -128,84 +128,58 @@ export async function getWordFrequency(posts: Post[]): Promise<WordCount[]> {
 
 export async function getPosts(): Promise<Post[]> {
     try {
-        // 1. Fetch all sources from the database.
-        const { data: sourcesData, error: sourcesError } = await supabase
-            .from('sources')
-            .select('id, name, type');
+        // 1. Fetch all data in parallel as it's pre-filtered in the database.
+        const [
+            { data: sourcesData, error: sourcesError },
+            { data: postsData, error: postsError },
+            { data: commentsData, error: commentsError }
+        ] = await Promise.all([
+            supabase.from('sources').select('id, name, type'),
+            supabase.from('posts').select('id, title, external_id, published_at, content, source_id, author'),
+            supabase.from('comments').select('id, post_id, external_id, content, author, published_at')
+        ]);
 
-        if (sourcesError) {
-            console.error('Error fetching sources:', sourcesError.message);
-            throw sourcesError;
-        }
-
+        if (sourcesError) throw sourcesError;
+        if (postsError) throw postsError;
+        if (commentsError) throw commentsError;
+        
         if (!sourcesData || sourcesData.length === 0) {
             console.warn("No sources found in the database.");
             return [];
         }
 
         const sourcesMap = new Map(sourcesData.map(s => [s.id, { name: s.name, type: s.type }]));
-        const allItems: any[] = [];
 
-        // 2. Loop through each source sequentially to guarantee one post per source.
-        for (const source of sourcesData) {
-            // Fetch 1 most recent post for the current source.
-            const { data: postData, error: postError } = await supabase
-                .from('posts')
-                .select('id, title, external_id, published_at, content, source_id')
-                .eq('source_id', source.id)
-                .order('published_at', { ascending: false })
-                .limit(1);
+        // Combine posts and comments into a single list for easier processing.
+        const allItems = [
+            ...(postsData || []).map(p => ({ ...p, item_type: 'post' as const })),
+            ...(commentsData || []).map(c => ({ ...c, item_type: 'comment' as const }))
+        ];
 
-            if (postError) {
-                console.error(`Error fetching post for source ${source.name}:`, postError.message);
-                continue; // Skip to the next source if an error occurs.
-            }
-
-            if (postData && postData.length > 0) {
-                const post = postData[0];
-                allItems.push(post);
-
-                // For that single post, fetch its 1 most recent comment.
-                const { data: commentData, error: commentError } = await supabase
-                    .from('comments')
-                    .select('id, post_id, external_id, content, author, published_at')
-                    .eq('post_id', post.id)
-                    .order('published_at', { ascending: false })
-                    .limit(1);
-                
-                if (commentError) {
-                    console.error(`Error fetching comment for post ${post.id}:`, commentError.message);
-                } else if (commentData && commentData.length > 0) {
-                    // Add a marker to distinguish comments from posts.
-                    allItems.push({ ...commentData[0], item_type: 'comment' });
-                }
-            }
-        }
-        
         // 3. Map the fetched raw data into the final Post[] structure.
         const authors = new Set<string>();
         allItems.forEach(item => {
             if (item.author) authors.add(item.author.toLowerCase());
         });
 
+        // Create a map of posts by ID for easy lookup when processing comments
         const postsById = new Map<string, any>();
-        allItems.filter(item => !item.item_type).forEach(post => postsById.set(post.id, post));
+        (postsData || []).forEach(post => postsById.set(post.id, post));
         
         const mappedData: Post[] = allItems.map(item => {
             let sourceInfo;
             let title;
             let link;
-            let itemType: 'post' | 'comment' = 'post';
+            let itemType: 'post' | 'comment' = item.item_type;
             
-            if (item.item_type === 'comment') {
-                itemType = 'comment';
+            if (itemType === 'comment') {
                 const parentPost = postsById.get(item.post_id);
                 if (!parentPost) return null; // A comment's parent post must be in the fetched data.
 
                 sourceInfo = sourcesMap.get(parentPost.source_id);
                 title = `Comment in: "${parentPost.title}"`;
                 link = `https://www.reddit.com${item.external_id}`;
-            } else {
+            } else { // It's a post
                 sourceInfo = sourcesMap.get(item.source_id);
                 title = item.title || 'Untitled Post';
                 link = sourceInfo?.type === 'reddit' 
