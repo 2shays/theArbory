@@ -157,8 +157,8 @@ export async function getPosts(): Promise<Post[]> {
                 .limit(1);
 
             if (postError) {
-                console.error(`Error fetching post for source ${source.name}:`, postError.message);
-                return [];
+                // Throw the error so Promise.allSettled can catch it.
+                throw new Error(`Error fetching post for source ${source.name}: ${postError.message}`);
             }
 
             if (postData && postData.length > 0) {
@@ -181,9 +181,26 @@ export async function getPosts(): Promise<Post[]> {
             return results;
         };
 
-        // 3. Run all fetches in parallel
-        const allResults = await Promise.all(sourcesData.map(fetchPostAndCommentForSource));
-        const fetchedItems = allResults.flat();
+        // 3. Run all fetches in parallel and handle results
+        const fetchPromises = sourcesData.map(fetchPostAndCommentForSource);
+        const results = await Promise.allSettled(fetchPromises);
+
+        const fetchedItems: any[] = [];
+        results.forEach((result, index) => {
+            if (result.status === 'fulfilled') {
+                // Only push if data was actually returned
+                if (result.value.length > 0) {
+                    fetchedItems.push(...result.value);
+                } else {
+                    // This can happen if a source has no posts, which is not an error.
+                    // Logging it for debugging purposes.
+                    console.warn(`Source '${sourcesData[index].name}' returned no posts from the database.`);
+                }
+            } else {
+                // A promise was rejected, meaning a hard error occurred during the fetch.
+                console.error(`Failed to fetch data for source '${sourcesData[index].name}':`, result.reason);
+            }
+        });
         
         // 4. Map the results
         const authors = new Set<string>();
