@@ -49,7 +49,7 @@ function stripHtml(text: string): string {
     return text.replace(/<[^>]*>/g, '');
 }
 
-function cleanText(text: string, authors: Set<string>): string {
+function cleanText(text: string): string {
     if (!text) return '';
     let cleanedText = decodeHtmlEntities(text);
     cleanedText = stripHtml(cleanedText);
@@ -62,14 +62,6 @@ function cleanText(text: string, authors: Set<string>): string {
     cleanedText = cleanedText.replace(/https?:\/\/www\.reddit\.com\/user\/[\w-]+/gi, '');
     cleanedText = cleanedText.replace(/\[link\]/g, '').replace(/\[comments\]/g, '');
     
-    // Also remove author names specifically
-    authors.forEach(author => {
-        if (author && author !== 'N/A') {
-            const authorRegex = new RegExp(`\\b${author.trim()}\\b`, 'gi');
-            cleanedText = cleanedText.replace(authorRegex, '');
-        }
-    });
-
     return cleanedText;
 }
 
@@ -79,11 +71,10 @@ export async function getWordFrequency(posts: Post[]): Promise<WordCount[]> {
         const sentiment = new Sentiment();
         const wordCounts: Record<string, number> = {};
         const wordSentiments = new Map<string, number[]>(); // Stores sentiment scores for each word
-        const authors = new Set(posts.map(p => p.author?.toLowerCase() || ''));
 
         posts.forEach(post => {
             const textContent = `${post.title} ${post.content}`;
-            const cleanedText = cleanText(textContent, authors);
+            const cleanedText = cleanText(textContent);
             
             // Analyze sentiment of the entire post/comment content
             const sentimentResult = sentiment.analyze(cleanedText);
@@ -93,7 +84,7 @@ export async function getWordFrequency(posts: Post[]): Promise<WordCount[]> {
                 .toLowerCase()
                 .replace(/[^\w\s']/g, ' ') 
                 .split(/\s+/) 
-                .filter(word => word.length > 2 && !STOP_WORDS.has(word) && !authors.has(word) && isNaN(parseInt(word)));
+                .filter(word => word.length > 2 && !STOP_WORDS.has(word) && isNaN(parseInt(word)));
             
             // Count word frequency
             words.forEach(word => {
@@ -143,7 +134,7 @@ export async function getPosts(): Promise<Post[]> {
         // 2. Fetch all posts.
         const { data: postsData, error: postsError } = await supabase
             .from('posts')
-            .select('id, title, external_id, published_at, content, source_id, author');
+            .select('id, title, external_id, published_at, content, source_id');
 
         if (postsError) {
             console.error("Error fetching posts:", postsError);
@@ -157,7 +148,7 @@ export async function getPosts(): Promise<Post[]> {
         // 3. Fetch all comments.
         let { data: commentsData, error: commentsError } = await supabase
             .from('comments')
-            .select('id, post_id, external_id, content, author, published_at');
+            .select('id, post_id, external_id, content, published_at');
 
         if (commentsError) {
             console.error("Error fetching comments:", commentsError);
@@ -174,11 +165,6 @@ export async function getPosts(): Promise<Post[]> {
             ...postsData.map(p => ({ ...p, item_type: 'post' as const })),
             ...commentsData.map(c => ({ ...c, item_type: 'comment' as const }))
         ];
-
-        const authors = new Set<string>();
-        allItems.forEach(item => {
-            if (item.author) authors.add(item.author.toLowerCase());
-        });
 
         const postsById = new Map<string, any>();
         postsData.forEach(post => postsById.set(post.id, post));
@@ -210,9 +196,8 @@ export async function getPosts(): Promise<Post[]> {
                 id: item.id,
                 title: title,
                 link: link,
-                author: item.author || 'N/A',
                 updated: item.published_at,
-                content: cleanText(item.content || '', authors),
+                content: cleanText(item.content || ''),
                 subreddit: sourceInfo.name,
                 type: itemType,
                 sourceType: sourceInfo.type as 'reddit' | 'external',
@@ -255,7 +240,6 @@ export async function getTopicAnalysis(posts: Post[], removedWords: string[] = [
     }
 
     const sentiment = new Sentiment();
-    const authors = new Set(posts.map(p => p.author?.toLowerCase() || ''));
     const allStopWords = new Set([...STOP_WORDS, ...removedWords.map(w => w.toLowerCase())]);
     
     const topicToDocumentIds = new Map<string, Set<string>>();
@@ -266,7 +250,7 @@ export async function getTopicAnalysis(posts: Post[], removedWords: string[] = [
         if (!doc.id) return;
         
         const textToAnalyze = `${doc.title} ${doc.content}`;
-        const text = cleanText(textToAnalyze, authors);
+        const text = cleanText(textToAnalyze);
         
         const sentimentResult = sentiment.analyze(text);
         const score = sentimentResult.comparative;
