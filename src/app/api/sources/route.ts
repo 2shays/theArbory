@@ -69,7 +69,6 @@ export async function DELETE(request: Request) {
         }
 
         // To prevent foreign key violations, we must delete dependents in the correct order.
-        // The error "posts_word_count_post_id_fkey" tells us we must clear 'posts_word_count' before 'posts'.
 
         // 1. Get all post IDs for the source to be deleted.
         const { data: posts, error: getPostsError } = await supabase
@@ -83,16 +82,22 @@ export async function DELETE(request: Request) {
             const postIds = posts.map(p => p.id);
 
             // 2. Delete from the 'posts_word_count' join table first.
-            // This table is inferred from the error message.
             const { error: wordCountError } = await supabase
                 .from('posts_word_count')
                 .delete()
                 .in('post_id', postIds);
             
-            // We'll throw the error if it occurs, which will be caught below.
             if (wordCountError) throw wordCountError;
 
-            // 3. Now, delete the posts themselves. Comments are deleted via 'ON DELETE CASCADE'.
+            // 3. Explicitly delete comments.
+            const { error: commentsError } = await supabase
+                .from('comments')
+                .delete()
+                .in('post_id', postIds);
+
+            if (commentsError) throw commentsError;
+
+            // 4. Now, delete the posts themselves.
             const { error: postsError } = await supabase
                 .from('posts')
                 .delete()
@@ -101,7 +106,7 @@ export async function DELETE(request: Request) {
             if (postsError) throw postsError;
         }
 
-        // 4. Finally, delete the source itself.
+        // 5. Finally, delete the source itself.
         const { error: sourceError } = await supabase.from('sources').delete().eq('id', id);
 
         if (sourceError) throw sourceError;
