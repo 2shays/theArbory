@@ -154,10 +154,12 @@ export default function Home() {
   const [syncStatus, setSyncStatus] = useState<string | null>(null);
   const [isFetchingSyncStatus, setIsFetchingSyncStatus] = useState(true);
   const [isSyncing, setIsSyncing] = useState(false);
+  const [syncMessage, setSyncMessage] = useState<string | null>(null);
   const { toast } = useToast();
 
   const handleSync = async () => {
-    setIsSyncing(true); // This will now trigger the full-page skeleton
+    setIsSyncing(true);
+    setSyncMessage("Database Syncing... This may take a few minutes.");
 
     const initialSyncTimestamp = syncStatus;
 
@@ -170,14 +172,10 @@ export default function Home() {
         title: "Database Sync Failed",
         description: error.message,
       });
-      setIsSyncing(false); // Stop the skeleton
+      setIsSyncing(false);
+      setSyncMessage(null);
       return;
     }
-
-    toast({
-        title: "Database Sync Started!",
-        description: "Checking for updates. The page will reload when complete.",
-    });
 
     // Start polling to check for completion
     let pollCount = 0;
@@ -189,6 +187,7 @@ export default function Home() {
             clearInterval(pollId);
             toast({ variant: 'destructive', title: 'Sync timed out', description: 'Please try again later.' });
             setIsSyncing(false);
+            setSyncMessage(null);
             return;
         }
 
@@ -197,10 +196,7 @@ export default function Home() {
             const data = await res.json();
             if (data.last_success && data.last_success !== initialSyncTimestamp) {
                 clearInterval(pollId);
-                toast({
-                    title: "Sync Complete!",
-                    description: "Refreshing dashboard...",
-                });
+                setSyncMessage("Database Synced. Page refreshing...");
                 setTimeout(() => window.location.reload(), 1500); // Reload after a short delay
             }
         } catch (e) {
@@ -286,7 +282,18 @@ export default function Home() {
     analyzeTopics();
   }, [posts, removedWords, removedWordsLoaded]);
   
-  const isLoading = !isLoaded || isFetchingPosts || !removedWordsLoaded || (posts && isAnalyzingTopics) || isSyncing;
+  const isLoading = !isLoaded || isFetchingPosts || !removedWordsLoaded || (posts && isAnalyzingTopics);
+
+  if (isSyncing) {
+    return (
+        <main className="container mx-auto p-4 md:p-8 flex items-center justify-center h-screen">
+            <div className="text-center space-y-4">
+                <Loader2 className="h-12 w-12 mx-auto animate-spin text-primary" />
+                <p className="text-xl font-semibold animate-pulse">{syncMessage}</p>
+            </div>
+        </main>
+    );
+  }
 
   return (
     <main className="container mx-auto p-4 md:p-8">
