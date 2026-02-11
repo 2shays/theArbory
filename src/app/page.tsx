@@ -157,10 +157,11 @@ export default function Home() {
   const { toast } = useToast();
 
   const handleSync = async () => {
-    setIsSyncing(true);
-    
-    // Calls the SQL relay which securely holds the secret key
-    const { data, error } = await supabase.rpc('trigger_rss_sync');
+    setIsSyncing(true); // This will now trigger the full-page skeleton
+
+    const initialSyncTimestamp = syncStatus;
+
+    const { error } = await supabase.rpc('trigger_rss_sync');
 
     if (error) {
       console.error("Sync Error:", error);
@@ -169,14 +170,44 @@ export default function Home() {
         title: "Database Sync Failed",
         description: error.message,
       });
-    } else {
-      toast({
-        title: "Database Sync Started!",
-        description: "Please wait a moment for data to appear.",
-      });
+      setIsSyncing(false); // Stop the skeleton
+      return;
     }
-    
-    setIsSyncing(false);
+
+    toast({
+        title: "Database Sync Started!",
+        description: "Checking for updates. The page will reload when complete.",
+    });
+
+    // Start polling to check for completion
+    let pollCount = 0;
+    const maxPolls = 24; // 24 polls * 5 seconds = 2 minutes timeout
+
+    const pollId = setInterval(async () => {
+        pollCount++;
+        if (pollCount > maxPolls) {
+            clearInterval(pollId);
+            toast({ variant: 'destructive', title: 'Sync timed out', description: 'Please try again later.' });
+            setIsSyncing(false);
+            return;
+        }
+
+        try {
+            const res = await fetch('/api/sync-status');
+            const data = await res.json();
+            if (data.last_success && data.last_success !== initialSyncTimestamp) {
+                clearInterval(pollId);
+                toast({
+                    title: "Sync Complete!",
+                    description: "Refreshing dashboard...",
+                });
+                setTimeout(() => window.location.reload(), 1500); // Reload after a short delay
+            }
+        } catch (e) {
+            console.error('Error polling sync status:', e);
+            // Don't stop polling for a single network error.
+        }
+    }, 5000); // Poll every 5 seconds
   };
 
   // Effect to fetch sync status
@@ -255,21 +286,11 @@ export default function Home() {
     analyzeTopics();
   }, [posts, removedWords, removedWordsLoaded]);
   
-  const isLoading = !isLoaded || isFetchingPosts || !removedWordsLoaded || (posts && isAnalyzingTopics);
+  const isLoading = !isLoaded || isFetchingPosts || !removedWordsLoaded || (posts && isAnalyzingTopics) || isSyncing;
 
   return (
     <main className="container mx-auto p-4 md:p-8">
-      <div className="flex justify-between items-center flex-wrap gap-y-4 mb-4">
-        { isFetchingSyncStatus ? (
-          <Skeleton className="h-5 w-56" />
-        ) : syncStatus ? (
-          <div className="flex items-center text-sm text-muted-foreground gap-2">
-            <Clock className="h-4 w-4" />
-            <span>Database last updated: {formatDistanceToNow(new Date(syncStatus), { addSuffix: true })}</span>
-          </div>
-        ) : (
-          <div /> /* To keep the justify-between working */
-        )}
+      <div className="flex flex-col items-end gap-2 mb-4">
         <div className="flex items-center gap-2">
            <Button onClick={handleSync} disabled={isSyncing}>
               {isSyncing ? (
@@ -286,6 +307,16 @@ export default function Home() {
             </Button>
           </Link>
           <DisclaimerDialog />
+        </div>
+        <div className="flex items-center text-sm text-muted-foreground gap-2 h-5">
+            { isFetchingSyncStatus ? (
+                <Skeleton className="h-full w-56" />
+            ) : syncStatus ? (
+                <>
+                    <Clock className="h-4 w-4" />
+                    <span>Database last updated: {formatDistanceToNow(new Date(syncStatus), { addSuffix: true })}</span>
+                </>
+            ) : null}
         </div>
       </div>
 
