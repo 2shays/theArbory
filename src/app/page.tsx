@@ -158,30 +158,25 @@ export default function Home() {
 
   const handleSync = async () => {
     setIsSyncing(true);
-    try {
-      const { error } = await supabase.rpc('trigger_rss_sync');
-      if (error) {
-        throw error;
-      }
-      toast({
-        title: "Database Sync Complete",
-        description: "The page will now reload to fetch the latest data.",
-      });
-      // A simple reload will re-fetch all data including sync status
-      setTimeout(() => window.location.reload(), 2000); 
-    } catch (e: any) {
-      const { message, details, hint, code } = e || {};
-      const errorMessage = message || details || 'An unknown error occurred. The sync function might not exist or you may not have permission to call it.';
-      
-      console.error("Database Sync Failed:", { message, details, hint, code });
-      
+    
+    // Calls the SQL relay which securely holds the secret key
+    const { data, error } = await supabase.rpc('trigger_rss_sync');
+
+    if (error) {
+      console.error("Sync Error:", error);
       toast({
         variant: "destructive",
         title: "Database Sync Failed",
-        description: errorMessage,
+        description: error.message,
       });
-      setIsSyncing(false);
+    } else {
+      toast({
+        title: "Database Sync Started!",
+        description: "Please wait a moment for data to appear.",
+      });
     }
+    
+    setIsSyncing(false);
   };
 
   // Effect to fetch sync status
