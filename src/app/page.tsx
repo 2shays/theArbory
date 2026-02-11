@@ -1,7 +1,7 @@
 'use client';
 import { useEffect, useState } from 'react';
 import Link from 'next/link';
-import { Settings, Clock } from 'lucide-react';
+import { Settings, Clock, RefreshCw, Loader2 } from 'lucide-react';
 import { useSubreddits } from '@/hooks/use-subreddits';
 import { useRemovedWords } from '@/hooks/use-removed-words';
 import { RedditTrendsDashboard } from '@/components/dashboard';
@@ -13,6 +13,8 @@ import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogTrigger } from 
 import { ScrollArea } from '@/components/ui/scroll-area';
 import { getTopicAnalysis } from '@/lib/data';
 import { formatDistanceToNow } from 'date-fns';
+import { supabase } from '@/lib/supabase';
+import { useToast } from '@/hooks/use-toast';
 
 
 function DashboardSkeleton() {
@@ -151,6 +153,32 @@ export default function Home() {
   const [error, setError] = useState<string | null>(null);
   const [syncStatus, setSyncStatus] = useState<string | null>(null);
   const [isFetchingSyncStatus, setIsFetchingSyncStatus] = useState(true);
+  const [isSyncing, setIsSyncing] = useState(false);
+  const { toast } = useToast();
+
+  const handleSync = async () => {
+    setIsSyncing(true);
+    try {
+      const { error } = await supabase.rpc('trigger_rss_sync');
+      if (error) {
+        throw error;
+      }
+      toast({
+        title: "Database Sync Complete",
+        description: "The page will now reload to fetch the latest data.",
+      });
+      // A simple reload will re-fetch all data including sync status
+      setTimeout(() => window.location.reload(), 2000); 
+    } catch (e: any) {
+      console.error("Sync Error:", e);
+      toast({
+        variant: "destructive",
+        title: "Database Sync Failed",
+        description: e.message || "Could not start the sync process.",
+      });
+      setIsSyncing(false); // only set to false on error, since success reloads
+    }
+  };
 
   // Effect to fetch sync status
   useEffect(() => {
@@ -191,7 +219,7 @@ export default function Home() {
         });
 
         if (!response.ok) {
-          const errorData = await response.json().catch(() => ({ error: 'Failed to parse error response.' }));
+          const errorData = await response.json().catch(() => ({ error: 'An unknown error occurred while fetching data.' }));
           throw new Error(errorData.error || `Request failed with status ${response.status}`);
         }
 
@@ -244,6 +272,14 @@ export default function Home() {
           <div /> /* To keep the justify-between working */
         )}
         <div className="flex items-center gap-2">
+           <Button onClick={handleSync} disabled={isSyncing}>
+              {isSyncing ? (
+                <Loader2 className="mr-2 h-4 w-4 animate-spin" />
+              ) : (
+                <RefreshCw className="mr-2 h-4 w-4" />
+              )}
+              {isSyncing ? 'Syncing...' : 'Sync Database'}
+            </Button>
           <Link href="/manage-subreddits">
             <Button variant="outline">
               <Settings className="mr-2 h-4 w-4" />
@@ -285,3 +321,5 @@ export default function Home() {
     </main>
   );
 }
+
+    
