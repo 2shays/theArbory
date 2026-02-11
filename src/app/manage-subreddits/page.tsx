@@ -25,10 +25,7 @@ const SubredditFormSchema = z.object({
     subreddit: z.string()
         .trim()
         .min(1, { message: "Subreddit name cannot be empty." })
-        .regex(/^[a-zA-Z0-9_]+$/, { message: "Name can only contain letters, numbers, and underscores." })
-        .refine(s => !s.includes('.') && !s.includes('/') && !s.includes(':'), { message: "Invalid characters. Please enter the name only."})
-        .refine(s => !s.toLowerCase().includes('http'), { message: "Please enter the name only, not a URL."})
-        .refine(s => !s.toLowerCase().includes('www'), { message: "Please enter the name only, not a URL."}),
+        .refine(s => !s.includes(' ') && !s.includes('/'), { message: "Subreddit name cannot contain spaces or slashes." }),
 });
 
 type SubredditFormValues = z.infer<typeof SubredditFormSchema>;

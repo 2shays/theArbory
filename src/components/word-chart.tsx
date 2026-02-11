@@ -127,7 +127,7 @@ export function WordChart({ data, onWordClick, selectedWord }: WordChartProps) {
             {sortedData.map((entry) => (
                 <Cell 
                     key={`cell-${entry.word}`} 
-                    fill={entry.word === selectedWord ? 'hsl(var(--accent))' : 'hsl(var(--primary))'}
+                    fill={entry.word === selectedWord ? 'hsl(var(--primary))' : 'hsl(var(--accent))'}
                 />
             ))}
         </Bar>
