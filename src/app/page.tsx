@@ -160,8 +160,8 @@ export default function Home() {
         const response = await fetch('/api/sync-status');
         if (response.ok) {
           const data = await response.json();
-          if (data.last_synced_at) {
-            setSyncStatus(data.last_synced_at);
+          if (data.last_success) {
+            setSyncStatus(data.last_success);
           }
         }
       } catch (e) {
