@@ -170,13 +170,17 @@ export default function Home() {
       // A simple reload will re-fetch all data including sync status
       setTimeout(() => window.location.reload(), 2000); 
     } catch (e: any) {
-      console.error("Sync Error:", e);
+      const { message, details, hint, code } = e || {};
+      const errorMessage = message || details || 'An unknown error occurred. The sync function might not exist or you may not have permission to call it.';
+      
+      console.error("Database Sync Failed:", { message, details, hint, code });
+      
       toast({
         variant: "destructive",
         title: "Database Sync Failed",
-        description: e.message || "Could not start the sync process.",
+        description: errorMessage,
       });
-      setIsSyncing(false); // only set to false on error, since success reloads
+      setIsSyncing(false);
     }
   };
 
@@ -321,5 +325,3 @@ export default function Home() {
     </main>
   );
 }
-
-    
