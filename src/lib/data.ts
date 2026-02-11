@@ -128,43 +128,55 @@ export async function getWordFrequency(posts: Post[]): Promise<WordCount[]> {
 
 export async function getPosts(): Promise<Post[]> {
     try {
-        // 1. Fetch all data in parallel as it's pre-filtered in the database.
-        const [
-            { data: sourcesData, error: sourcesError },
-            { data: postsData, error: postsError },
-            { data: commentsData, error: commentsError }
-        ] = await Promise.all([
-            supabase.from('sources').select('id, name, type'),
+        // 1. Fetch sources first, as everything depends on them.
+        const { data: sourcesData, error: sourcesError } = await supabase.from('sources').select('id, name, type');
+
+        if (sourcesError) {
+            console.error("CRITICAL: Failed to fetch sources.", sourcesError);
+            throw sourcesError;
+        }
+
+        if (!sourcesData || sourcesData.length === 0) {
+            console.warn("No sources found in the database. Returning empty array.");
+            return [];
+        }
+
+        // 2. Fetch all posts and comments in parallel for efficiency.
+        // Using allSettled to prevent one failed query from stopping the entire process.
+        const [postsResult, commentsResult] = await Promise.allSettled([
             supabase.from('posts').select('id, title, external_id, published_at, content, source_id, author'),
             supabase.from('comments').select('id, post_id, external_id, content, author, published_at')
         ]);
 
-        if (sourcesError) throw sourcesError;
-        if (postsError) throw postsError;
-        if (commentsError) throw commentsError;
-        
-        if (!sourcesData || sourcesData.length === 0) {
-            console.warn("No sources found in the database.");
-            return [];
+        let postsData: any[] = [];
+        if (postsResult.status === 'fulfilled' && postsResult.value.data) {
+            postsData = postsResult.value.data;
+        } else if (postsResult.status === 'rejected' || postsResult.value.error) {
+            console.error("Error fetching posts:", postsResult.status === 'rejected' ? postsResult.reason : postsResult.value.error);
+        }
+
+        let commentsData: any[] = [];
+        if (commentsResult.status === 'fulfilled' && commentsResult.value.data) {
+            commentsData = commentsResult.value.data;
+        } else if (commentsResult.status === 'rejected' || commentsResult.value.error) {
+            console.error("Error fetching comments:", commentsResult.status === 'rejected' ? commentsResult.reason : commentsResult.value.error);
         }
 
         const sourcesMap = new Map(sourcesData.map(s => [s.id, { name: s.name, type: s.type }]));
 
         // Combine posts and comments into a single list for easier processing.
         const allItems = [
-            ...(postsData || []).map(p => ({ ...p, item_type: 'post' as const })),
-            ...(commentsData || []).map(c => ({ ...c, item_type: 'comment' as const }))
+            ...postsData.map(p => ({ ...p, item_type: 'post' as const })),
+            ...commentsData.map(c => ({ ...c, item_type: 'comment' as const }))
         ];
 
-        // 3. Map the fetched raw data into the final Post[] structure.
         const authors = new Set<string>();
         allItems.forEach(item => {
             if (item.author) authors.add(item.author.toLowerCase());
         });
 
-        // Create a map of posts by ID for easy lookup when processing comments
         const postsById = new Map<string, any>();
-        (postsData || []).forEach(post => postsById.set(post.id, post));
+        postsData.forEach(post => postsById.set(post.id, post));
         
         const mappedData: Post[] = allItems.map(item => {
             let sourceInfo;
@@ -202,7 +214,7 @@ export async function getPosts(): Promise<Post[]> {
             };
         }).filter((item): item is Post => item !== null);
 
-        // 4. Sort all items by date to display them chronologically.
+        // Sort all items by date to display them chronologically.
         mappedData.sort((a, b) => new Date(b.updated).getTime() - new Date(a.updated).getTime());
         return mappedData;
 
