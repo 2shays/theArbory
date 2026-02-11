@@ -132,7 +132,7 @@ export async function getPosts(): Promise<Post[]> {
         const { data: sourcesData, error: sourcesError } = await supabase.from('sources').select('id, name, type');
         if (sourcesError) {
             console.error("CRITICAL: Failed to fetch sources.", sourcesError);
-            throw sourcesError;
+            throw new Error(sourcesError.message);
         }
         if (!sourcesData || sourcesData.length === 0) {
             console.warn("No sources found in the database. Returning empty array.");
@@ -147,7 +147,7 @@ export async function getPosts(): Promise<Post[]> {
 
         if (postsError) {
             console.error("Error fetching posts:", postsError);
-            throw postsError;
+            throw new Error(postsError.message);
         }
         if (!postsData) {
              console.warn("No posts found in the database.");
@@ -161,7 +161,7 @@ export async function getPosts(): Promise<Post[]> {
 
         if (commentsError) {
             console.error("Error fetching comments:", commentsError);
-            throw commentsError;
+            throw new Error(commentsError.message);
         }
         if (!commentsData) {
              console.warn("No comments found in the database.");
