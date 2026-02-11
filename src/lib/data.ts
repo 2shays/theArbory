@@ -128,43 +128,48 @@ export async function getWordFrequency(posts: Post[]): Promise<WordCount[]> {
 
 export async function getPosts(): Promise<Post[]> {
     try {
-        // 1. Fetch sources first, as everything depends on them.
+        // 1. Fetch sources first.
         const { data: sourcesData, error: sourcesError } = await supabase.from('sources').select('id, name, type');
-
         if (sourcesError) {
             console.error("CRITICAL: Failed to fetch sources.", sourcesError);
             throw sourcesError;
         }
-
         if (!sourcesData || sourcesData.length === 0) {
             console.warn("No sources found in the database. Returning empty array.");
             return [];
         }
-
-        // 2. Fetch all posts and comments in parallel for efficiency.
-        // Using allSettled to prevent one failed query from stopping the entire process.
-        const [postsResult, commentsResult] = await Promise.allSettled([
-            supabase.from('posts').select('id, title, external_id, published_at, content, source_id, author'),
-            supabase.from('comments').select('id, post_id, external_id, content, author, published_at')
-        ]);
-
-        let postsData: any[] = [];
-        if (postsResult.status === 'fulfilled' && postsResult.value.data) {
-            postsData = postsResult.value.data;
-        } else if (postsResult.status === 'rejected' || postsResult.value.error) {
-            console.error("Error fetching posts:", postsResult.status === 'rejected' ? postsResult.reason : postsResult.value.error);
-        }
-
-        let commentsData: any[] = [];
-        if (commentsResult.status === 'fulfilled' && commentsResult.value.data) {
-            commentsData = commentsResult.value.data;
-        } else if (commentsResult.status === 'rejected' || commentsResult.value.error) {
-            console.error("Error fetching comments:", commentsResult.status === 'rejected' ? commentsResult.reason : commentsResult.value.error);
-        }
-
         const sourcesMap = new Map(sourcesData.map(s => [s.id, { name: s.name, type: s.type }]));
 
-        // Combine posts and comments into a single list for easier processing.
+        // 2. Fetch all posts.
+        const { data: postsData, error: postsError } = await supabase
+            .from('posts')
+            .select('id, title, external_id, published_at, content, source_id, author');
+
+        if (postsError) {
+            console.error("Error fetching posts:", postsError);
+            throw postsError;
+        }
+        if (!postsData) {
+             console.warn("No posts found in the database.");
+             return [];
+        }
+
+        // 3. Fetch all comments.
+        let { data: commentsData, error: commentsError } = await supabase
+            .from('comments')
+            .select('id, post_id, external_id, content, author, published_at');
+
+        if (commentsError) {
+            console.error("Error fetching comments:", commentsError);
+            throw commentsError;
+        }
+        if (!commentsData) {
+             console.warn("No comments found in the database.");
+             // This is not a fatal error, we might just have posts.
+             commentsData = [];
+        }
+
+        // 4. Process and combine data.
         const allItems = [
             ...postsData.map(p => ({ ...p, item_type: 'post' as const })),
             ...commentsData.map(c => ({ ...c, item_type: 'comment' as const }))
@@ -214,13 +219,13 @@ export async function getPosts(): Promise<Post[]> {
             };
         }).filter((item): item is Post => item !== null);
 
-        // Sort all items by date to display them chronologically.
         mappedData.sort((a, b) => new Date(b.updated).getTime() - new Date(a.updated).getTime());
         return mappedData;
 
     } catch (error: any) {
         console.error("An unexpected error occurred in getPosts:", error.message || error);
-        return [];
+        // The page component will catch this and display an error message.
+        throw error;
     }
 }
 
