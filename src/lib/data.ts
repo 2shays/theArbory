@@ -1,4 +1,5 @@
 
+
 import { type WordCount, type Post, type TopicAnalysisData } from './types';
 import { supabase } from './supabase';
 import Sentiment from 'sentiment';
@@ -127,11 +128,10 @@ export async function getWordFrequency(posts: Post[]): Promise<WordCount[]> {
 
 export async function getPosts(): Promise<Post[]> {
     try {
-        // 1. Fetch only reddit sources to simplify
+        // 1. Fetch all sources
         const { data: sourcesData, error: sourcesError } = await supabase
             .from('sources')
-            .select('id, name, type')
-            .eq('type', 'reddit');
+            .select('id, name, type');
 
         if (sourcesError) {
             console.error('Error fetching sources:', sourcesError.message);
@@ -139,101 +139,101 @@ export async function getPosts(): Promise<Post[]> {
         }
 
         if (!sourcesData || sourcesData.length === 0) {
-            console.warn("No reddit sources found in the database.");
+            console.warn("No sources found in the database.");
             return [];
         }
 
         const sourcesMap = new Map(sourcesData.map(s => [s.id, { name: s.name, type: s.type }]));
-        
-        const fetchedPosts: any[] = [];
-        const fetchedComments: any[] = [];
-        const authors = new Set<string>();
 
-        // 2. Sequentially process each source to ensure limits are respected
-        for (const source of sourcesData) {
-            // 3. Fetch 1 post for the current source
+        // 2. Create a function that fetches one post and its comment for a given source
+        const fetchPostAndCommentForSource = async (source: {id: string; name: string; type: string;}) => {
+            const results: any[] = [];
+            
             const { data: postData, error: postError } = await supabase
                 .from('posts')
                 .select('id, title, external_id, published_at, content, source_id')
                 .eq('source_id', source.id)
                 .order('published_at', { ascending: false })
-                .limit(1); // <-- LIMIT TO 1 POST
+                .limit(1);
 
             if (postError) {
                 console.error(`Error fetching post for source ${source.name}:`, postError.message);
-                continue; // Skip to next source on error
+                return [];
             }
 
             if (postData && postData.length > 0) {
                 const post = postData[0];
-                fetchedPosts.push(post);
+                results.push(post);
 
-                // 4. Fetch 1 comment for that specific post
                 const { data: commentData, error: commentError } = await supabase
                     .from('comments')
                     .select('id, post_id, external_id, content, author, published_at')
                     .eq('post_id', post.id)
                     .order('published_at', { ascending: false })
-                    .limit(1); // <-- LIMIT TO 1 COMMENT
-
+                    .limit(1);
+                
                 if (commentError) {
                     console.error(`Error fetching comment for post ${post.id}:`, commentError.message);
-                }
-
-                if (commentData && commentData.length > 0) {
-                    const comment = commentData[0];
-                    fetchedComments.push(comment);
-                    if (comment.author) {
-                        authors.add(comment.author.toLowerCase());
-                    }
+                } else if (commentData && commentData.length > 0) {
+                    results.push({ ...commentData[0], item_type: 'comment' }); // Add a marker
                 }
             }
-        }
-        
-        // 5. Map raw data to the final Post type
-        const postsMap = new Map(fetchedPosts.map((p: any) => [p.id, { title: p.title, source_id: p.source_id }]));
+            return results;
+        };
 
-        const mappedPosts: Post[] = fetchedPosts.map((p: any) => {
-            const sourceInfo = sourcesMap.get(p.source_id);
-            const link = `https://www.reddit.com${p.external_id}`;
+        // 3. Run all fetches in parallel
+        const allResults = await Promise.all(sourcesData.map(fetchPostAndCommentForSource));
+        const fetchedItems = allResults.flat();
+        
+        // 4. Map the results
+        const authors = new Set<string>();
+        fetchedItems.forEach(item => {
+            if (item.author) authors.add(item.author.toLowerCase());
+        });
+
+        const postsById = new Map<string, any>();
+        fetchedItems.filter(item => !item.item_type).forEach(post => postsById.set(post.id, post));
+        
+        const mappedData: Post[] = fetchedItems.map(item => {
+            let sourceInfo;
+            let title;
+            let link;
+            let itemType: 'post' | 'comment' = 'post';
+            
+            if (item.item_type === 'comment') {
+                itemType = 'comment';
+                const parentPost = postsById.get(item.post_id);
+                if (!parentPost) return null;
+
+                sourceInfo = sourcesMap.get(parentPost.source_id);
+                title = `Comment in: "${parentPost.title}"`;
+                link = `https://www.reddit.com${item.external_id}`;
+            } else {
+                sourceInfo = sourcesMap.get(item.source_id);
+                title = item.title || 'Untitled Post';
+                link = sourceInfo?.type === 'reddit' 
+                    ? `https://www.reddit.com${item.external_id}` 
+                    : item.external_id; 
+            }
+
+            if (!sourceInfo) return null;
+
             return {
-                id: p.id,
-                title: p.title || 'Untitled Post',
+                id: item.id,
+                title: title,
                 link: link,
-                author: 'N/A',
-                updated: p.published_at,
-                content: cleanText(p.content || '', authors),
-                subreddit: sourceInfo?.name,
-                type: 'post',
-                sourceType: 'reddit',
+                author: item.author || 'N/A',
+                updated: item.published_at,
+                content: cleanText(item.content || '', authors),
+                subreddit: sourceInfo.name,
+                type: itemType,
+                sourceType: sourceInfo.type as 'reddit' | 'external',
             };
-        });
+        }).filter((item): item is Post => item !== null);
 
-        const mappedComments: Post[] = [];
-        fetchedComments.forEach((c: any) => {
-            const parentPost = postsMap.get(c.post_id);
-            if (parentPost) {
-                const sourceInfo = sourcesMap.get(parentPost.source_id);
-                const link = `https://www.reddit.com${c.external_id}`;
-                mappedComments.push({
-                    id: c.id,
-                    title: `Comment in: "${parentPost.title}"`,
-                    link: link,
-                    author: c.author || 'N/A',
-                    updated: c.published_at,
-                    content: cleanText(c.content || '', authors),
-                    subreddit: sourceInfo?.name,
-                    type: 'comment',
-                    sourceType: 'reddit',
-                });
-            }
-        });
-        
-        // 6. Combine, sort by date, and return
-        const combinedData = [...mappedPosts, ...mappedComments];
-        combinedData.sort((a, b) => new Date(b.updated).getTime() - new Date(a.updated).getTime());
-
-        return combinedData;
+        // 5. Sort by date and return
+        mappedData.sort((a, b) => new Date(b.updated).getTime() - new Date(a.updated).getTime());
+        return mappedData;
 
     } catch (error: any) {
         console.error("An unexpected error occurred in getPosts:", error.message || error);
