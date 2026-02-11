@@ -128,7 +128,7 @@ export async function getWordFrequency(posts: Post[]): Promise<WordCount[]> {
 
 export async function getPosts(): Promise<Post[]> {
     try {
-        // 1. Fetch all sources
+        // 1. Fetch all sources from the database.
         const { data: sourcesData, error: sourcesError } = await supabase
             .from('sources')
             .select('id, name, type');
@@ -144,11 +144,11 @@ export async function getPosts(): Promise<Post[]> {
         }
 
         const sourcesMap = new Map(sourcesData.map(s => [s.id, { name: s.name, type: s.type }]));
+        const allItems: any[] = [];
 
-        // 2. Create a function that fetches one post and its comment for a given source
-        const fetchPostAndCommentForSource = async (source: {id: string; name: string; type: string;}) => {
-            const results: any[] = [];
-            
+        // 2. Loop through each source sequentially to guarantee one post per source.
+        for (const source of sourcesData) {
+            // Fetch 1 most recent post for the current source.
             const { data: postData, error: postError } = await supabase
                 .from('posts')
                 .select('id, title, external_id, published_at, content, source_id')
@@ -157,14 +157,15 @@ export async function getPosts(): Promise<Post[]> {
                 .limit(1);
 
             if (postError) {
-                // Throw the error so Promise.allSettled can catch it.
-                throw new Error(`Error fetching post for source ${source.name}: ${postError.message}`);
+                console.error(`Error fetching post for source ${source.name}:`, postError.message);
+                continue; // Skip to the next source if an error occurs.
             }
 
             if (postData && postData.length > 0) {
                 const post = postData[0];
-                results.push(post);
+                allItems.push(post);
 
+                // For that single post, fetch its 1 most recent comment.
                 const { data: commentData, error: commentError } = await supabase
                     .from('comments')
                     .select('id, post_id, external_id, content, author, published_at')
@@ -175,43 +176,22 @@ export async function getPosts(): Promise<Post[]> {
                 if (commentError) {
                     console.error(`Error fetching comment for post ${post.id}:`, commentError.message);
                 } else if (commentData && commentData.length > 0) {
-                    results.push({ ...commentData[0], item_type: 'comment' }); // Add a marker
+                    // Add a marker to distinguish comments from posts.
+                    allItems.push({ ...commentData[0], item_type: 'comment' });
                 }
             }
-            return results;
-        };
-
-        // 3. Run all fetches in parallel and handle results
-        const fetchPromises = sourcesData.map(fetchPostAndCommentForSource);
-        const results = await Promise.allSettled(fetchPromises);
-
-        const fetchedItems: any[] = [];
-        results.forEach((result, index) => {
-            if (result.status === 'fulfilled') {
-                // Only push if data was actually returned
-                if (result.value.length > 0) {
-                    fetchedItems.push(...result.value);
-                } else {
-                    // This can happen if a source has no posts, which is not an error.
-                    // Logging it for debugging purposes.
-                    console.warn(`Source '${sourcesData[index].name}' returned no posts from the database.`);
-                }
-            } else {
-                // A promise was rejected, meaning a hard error occurred during the fetch.
-                console.error(`Failed to fetch data for source '${sourcesData[index].name}':`, result.reason);
-            }
-        });
+        }
         
-        // 4. Map the results
+        // 3. Map the fetched raw data into the final Post[] structure.
         const authors = new Set<string>();
-        fetchedItems.forEach(item => {
+        allItems.forEach(item => {
             if (item.author) authors.add(item.author.toLowerCase());
         });
 
         const postsById = new Map<string, any>();
-        fetchedItems.filter(item => !item.item_type).forEach(post => postsById.set(post.id, post));
+        allItems.filter(item => !item.item_type).forEach(post => postsById.set(post.id, post));
         
-        const mappedData: Post[] = fetchedItems.map(item => {
+        const mappedData: Post[] = allItems.map(item => {
             let sourceInfo;
             let title;
             let link;
@@ -220,7 +200,7 @@ export async function getPosts(): Promise<Post[]> {
             if (item.item_type === 'comment') {
                 itemType = 'comment';
                 const parentPost = postsById.get(item.post_id);
-                if (!parentPost) return null;
+                if (!parentPost) return null; // A comment's parent post must be in the fetched data.
 
                 sourceInfo = sourcesMap.get(parentPost.source_id);
                 title = `Comment in: "${parentPost.title}"`;
@@ -248,7 +228,7 @@ export async function getPosts(): Promise<Post[]> {
             };
         }).filter((item): item is Post => item !== null);
 
-        // 5. Sort by date and return
+        // 4. Sort all items by date to display them chronologically.
         mappedData.sort((a, b) => new Date(b.updated).getTime() - new Date(a.updated).getTime());
         return mappedData;
 
