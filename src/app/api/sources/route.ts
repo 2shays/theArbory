@@ -61,7 +61,9 @@ export async function POST(request: Request) {
 // DELETE a source
 export async function DELETE(request: Request) {
     try {
-        const { id } = await request.json();
+        const { searchParams } = new URL(request.url);
+        const id = searchParams.get('id');
+        
         if (!id) {
             return NextResponse.json({ error: 'Source ID is required.' }, { status: 400 });
         }
