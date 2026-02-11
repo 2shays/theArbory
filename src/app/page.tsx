@@ -1,7 +1,7 @@
 'use client';
 import { useEffect, useState } from 'react';
 import Link from 'next/link';
-import { Settings } from 'lucide-react';
+import { Settings, Clock } from 'lucide-react';
 import { useSubreddits } from '@/hooks/use-subreddits';
 import { useRemovedWords } from '@/hooks/use-removed-words';
 import { RedditTrendsDashboard } from '@/components/dashboard';
@@ -12,6 +12,8 @@ import { Skeleton } from '@/components/ui/skeleton';
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogTrigger } from '@/components/ui/dialog';
 import { ScrollArea } from '@/components/ui/scroll-area';
 import { getTopicAnalysis } from '@/lib/data';
+import { formatDistanceToNow } from 'date-fns';
+
 
 function DashboardSkeleton() {
     return (
@@ -147,6 +149,30 @@ export default function Home() {
   const [isFetchingPosts, setIsFetchingPosts] = useState(true);
   const [isAnalyzingTopics, setIsAnalyzingTopics] = useState(false);
   const [error, setError] = useState<string | null>(null);
+  const [syncStatus, setSyncStatus] = useState<string | null>(null);
+  const [isFetchingSyncStatus, setIsFetchingSyncStatus] = useState(true);
+
+  // Effect to fetch sync status
+  useEffect(() => {
+    const fetchSyncStatus = async () => {
+      setIsFetchingSyncStatus(true);
+      try {
+        const response = await fetch('/api/sync-status');
+        if (response.ok) {
+          const data = await response.json();
+          if (data.last_synced_at) {
+            setSyncStatus(data.last_synced_at);
+          }
+        }
+      } catch (e) {
+        console.error("Failed to fetch sync status", e);
+        // Don't show an error for this, just fail silently.
+      } finally {
+        setIsFetchingSyncStatus(false);
+      }
+    };
+    fetchSyncStatus();
+  }, []);
 
   // Effect to fetch posts and word data when subreddits change
   useEffect(() => {
@@ -206,14 +232,26 @@ export default function Home() {
 
   return (
     <main className="container mx-auto p-4 md:p-8">
-      <div className="flex justify-end items-center gap-2 mb-4">
-        <Link href="/manage-subreddits">
-          <Button variant="outline">
-            <Settings className="mr-2 h-4 w-4" />
-            Manage Subreddits
-          </Button>
-        </Link>
-        <DisclaimerDialog />
+      <div className="flex justify-between items-center flex-wrap gap-y-4 mb-4">
+        { isFetchingSyncStatus ? (
+          <Skeleton className="h-5 w-56" />
+        ) : syncStatus ? (
+          <div className="flex items-center text-sm text-muted-foreground gap-2">
+            <Clock className="h-4 w-4" />
+            <span>Database last updated: {formatDistanceToNow(new Date(syncStatus), { addSuffix: true })}</span>
+          </div>
+        ) : (
+          <div /> /* To keep the justify-between working */
+        )}
+        <div className="flex items-center gap-2">
+          <Link href="/manage-subreddits">
+            <Button variant="outline">
+              <Settings className="mr-2 h-4 w-4" />
+              Manage Subreddits
+            </Button>
+          </Link>
+          <DisclaimerDialog />
+        </div>
       </div>
 
       {isLoading && <DashboardSkeleton />}
