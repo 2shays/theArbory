@@ -66,28 +66,48 @@ export async function DELETE(request: Request) {
             return NextResponse.json({ error: 'Source ID is required.' }, { status: 400 });
         }
 
-        // First, delete all posts associated with this source.
-        // The foreign key on the 'comments' table has ON DELETE CASCADE,
-        // so comments associated with these posts will also be deleted.
-        const { error: postsError } = await supabase.from('posts').delete().eq('source_id', id);
+        // To prevent foreign key violations, we must delete dependents in the correct order.
+        // The error "posts_word_count_post_id_fkey" tells us we must clear 'posts_word_count' before 'posts'.
 
-        if (postsError) {
-            // Re-throw the error to be caught by the catch block
-            throw postsError;
+        // 1. Get all post IDs for the source to be deleted.
+        const { data: posts, error: getPostsError } = await supabase
+            .from('posts')
+            .select('id')
+            .eq('source_id', id);
+
+        if (getPostsError) throw getPostsError;
+
+        if (posts && posts.length > 0) {
+            const postIds = posts.map(p => p.id);
+
+            // 2. Delete from the 'posts_word_count' join table first.
+            // This table is inferred from the error message.
+            const { error: wordCountError } = await supabase
+                .from('posts_word_count')
+                .delete()
+                .in('post_id', postIds);
+            
+            // We'll throw the error if it occurs, which will be caught below.
+            if (wordCountError) throw wordCountError;
+
+            // 3. Now, delete the posts themselves. Comments are deleted via 'ON DELETE CASCADE'.
+            const { error: postsError } = await supabase
+                .from('posts')
+                .delete()
+                .in('id', postIds);
+
+            if (postsError) throw postsError;
         }
 
-        // Then, delete the source itself.
+        // 4. Finally, delete the source itself.
         const { error: sourceError } = await supabase.from('sources').delete().eq('id', id);
 
-        if (sourceError) {
-            // Re-throw the error to be caught by the catch block
-            throw sourceError;
-        }
+        if (sourceError) throw sourceError;
 
         return NextResponse.json({ message: 'Source and all its content have been removed.' });
 
     } catch (error: any) {
-        // Now, this will catch errors from either deletion.
+        // This single catch block will handle errors from any of the steps above.
         return NextResponse.json({ error: error.message }, { status: 500 });
     }
 }
