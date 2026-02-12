@@ -9,8 +9,6 @@ import type { Post, WordCount, TopicAnalysisData } from '@/lib/types';
 import { Button } from '@/components/ui/button';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import { Skeleton } from '@/components/ui/skeleton';
-import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogTrigger } from '@/components/ui/dialog';
-import { ScrollArea } from '@/components/ui/scroll-area';
 import { getTopicAnalysis } from '@/lib/data';
 import { formatDistanceToNow } from 'date-fns';
 import { supabase } from '@/lib/supabase';
@@ -19,128 +17,26 @@ import { useToast } from '@/hooks/use-toast';
 
 function DashboardSkeleton() {
     return (
-        <div className="flex flex-col gap-8 animate-pulse">
-            <div className="flex flex-col items-center text-center gap-2">
-                <div className="flex items-center gap-3">
-                    <Skeleton className="h-10 w-10 rounded-full" />
-                    <Skeleton className="h-10 w-64" />
-                </div>
-                <Skeleton className="h-6 w-96" />
-            </div>
-            <div className="grid grid-cols-1 lg:grid-cols-3 gap-8 items-start">
-                <div className="lg:col-span-2">
-                    <div className="space-y-1.5 mb-4">
-                        <Skeleton className="h-6 w-56" />
-                        <Skeleton className="h-4 w-80" />
+        <div className="flex flex-col gap-8 animate-pulse p-4 md:p-8">
+            <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-6">
+                 {/* Header */}
+                <div className="md:col-span-2 lg:col-span-4 flex justify-between items-center">
+                    <div>
+                        <Skeleton className="h-8 w-48 mb-2" />
+                        <Skeleton className="h-4 w-64" />
                     </div>
-                    <div className="h-[43rem] p-6 space-y-4 rounded-md border">
-                        <Skeleton className="h-32 w-full" />
-                        <Skeleton className="h-32 w-full" />
-                        <Skeleton className="h-32 w-full" />
-                    </div>
+                    <Skeleton className="h-10 w-40" />
                 </div>
-                <div className="lg:col-span-1">
-                     <Card>
-                        <CardHeader>
-                           <Skeleton className="h-6 w-48" />
-                           <Skeleton className="h-4 w-64" />
-                        </CardHeader>
-                        <CardContent className="h-[43rem]">
-                            <Skeleton className="h-full w-full" />
-                        </CardContent>
-                    </Card>
-                </div>
+                {/* Cards */}
+                <Skeleton className="h-64 lg:col-span-2" />
+                <Skeleton className="h-64" />
+                <Skeleton className="h-64" />
+                <Skeleton className="h-96 lg:col-span-2" />
+                <Skeleton className="h-96 lg:col-span-2" />
             </div>
-             <Card>
-                <CardHeader>
-                    <Skeleton className="h-6 w-56" />
-                    <Skeleton className="h-4 w-96" />
-                </CardHeader>
-                <CardContent className="h-96">
-                    <Skeleton className="h-full w-full" />
-                </CardContent>
-            </Card>
-            <Card>
-                <CardHeader>
-                   <Skeleton className="h-6 w-48" />
-                   <Skeleton className="h-4 w-64" />
-                </CardHeader>
-                <CardContent className="h-[20rem]">
-                    <Skeleton className="h-full w-full" />
-                </CardContent>
-            </Card>
         </div>
     );
 }
-
-function DisclaimerDialog() {
-  return (
-    <Dialog>
-      <DialogTrigger asChild>
-        <Button variant="secondary">Legal & Usage Disclaimer</Button>
-      </DialogTrigger>
-      <DialogContent className="max-w-2xl">
-        <DialogHeader>
-          <DialogTitle>Legal & Usage Disclaimer</DialogTitle>
-        </DialogHeader>
-        <ScrollArea className="max-h-[60vh] pr-4">
-          <div className="space-y-4 text-sm text-muted-foreground">
-            <h3 className="text-base font-semibold text-foreground">Social Listening Automation</h3>
-            <p>This note outlines the legal and ethical framework for using automated RSS tools for internal marketing research and content strategy.</p>
-            
-            <h4 className="font-semibold text-foreground mt-4">1. Legality of Data Extraction</h4>
-            <ul className="list-disc space-y-1 pl-5">
-              <li><strong>Publicly Available Data:</strong> Under current legal precedents, scraping or extracting data that is publicly accessible without a login is generally not considered a violation of the Computer Fraud and Abuse Act (CFAA).</li>
-              <li><strong>Official Channels:</strong> Using Reddit's native RSS feeds (`.rss` endpoints) constitutes the use of an officially provided feature, which significantly lowers legal risk compared to aggressive scraping.</li>
-            </ul>
-
-            <h4 className="font-semibold text-foreground mt-4">2. Purpose: Analysis vs. Distribution</h4>
-            <ul className="list-disc space-y-1 pl-5">
-                <li><strong>Internal Analysis (Safe):</strong> Using data to identify trends, keyword frequency, and sentiment for internal strategy (Social Listening) falls under Fair Use (U.S. copyright law). You are transforming raw data into original insights.</li>
-                <li><strong>Republishing (Risk):</strong> Legal risks increase if data is republished, used to create a competing platform, or used to build a commercial database.</li>
-            </ul>
-
-            <h4 className="font-semibold text-foreground mt-4">3. Terms of Service (ToS) Compliance</h4>
-            <ul className="list-disc space-y-1 pl-5">
-                <li><strong>Reddit:</strong> RSS is an official feature. For higher volume or commercial app development, the official Reddit API should be used to comply with their "Responsible Builder" policy.</li>
-            </ul>
-            
-            <h4 className="font-semibold text-foreground mt-4">4. Best Practices for Compliance</h4>
-            <ul className="list-disc space-y-1 pl-5">
-                <li><strong>Rate Limiting:</strong> Ensure the tool pings servers at reasonable intervals (e.g., weekly) to avoid "Denial of Service" behavior.</li>
-                <li><strong>No PII:</strong> Do not collect or store Personally Identifiable Information (names, locations, contact info).</li>
-                <li><strong>Attribution:</strong> Maintain links back to original sources for internal reference.</li>
-            </ul>
-
-            <p className="pt-2"><strong>Conclusion:</strong> This tool is intended for non-commercial, internal research purposes. It automates the manual process of social listening, which is a standard industry practice.</p>
-
-            <div className="border-t my-4"></div>
-
-            <h3 className="text-base font-semibold text-foreground">Legal & Usage Disclaimer: Social Listening Automation (US & India)</h3>
-            <p>This section adds the legal framework for using automated Reddit RSS tools under both US and Indian law.</p>
-
-            <h4 className="font-semibold text-foreground mt-4">1. United States Law (Reddit's Jurisdiction)</h4>
-            <ul className="list-disc space-y-1 pl-5">
-                <li><strong>Public Data & CFAA:</strong> In the US, courts (e.g., hiQ Labs v. LinkedIn) have generally ruled that scraping publicly available data does not violate the Computer Fraud and Abuse Act (CFAA).</li>
-                <li><strong>Fair Use:</strong> Collecting data for internal analysis and "Social Listening" is widely considered Fair Use under US copyright law, as it is transformative.</li>
-                <li><strong>RSS Policy:</strong> Reddit's native RSS feeds are an official, public-facing feature.</li>
-            </ul>
-
-            <h4 className="font-semibold text-foreground mt-4">2. Indian Law (User Jurisdiction)</h4>
-            <ul className="list-disc space-y-1 pl-5">
-                <li><strong>Information Technology Act, 2000:</strong> Accessing public RSS feeds without bypassing security is generally not an offense under Section 43.</li>
-                <li><strong>Copyright Act, 1957:</strong> Section 52(1)(a) provides for "Fair Dealing" for the purpose of private or personal use, including research.</li>
-                <li><strong>Privacy (DPDP Act 2023):</strong> Compliant as long as the tool analyzes trends and topics rather than harvesting "Personal Data" (PII) of individuals.</li>
-            </ul>
-
-            <p className="pt-2"><strong>Conclusion:</strong> This tool is a legally defensible automated Social Listening aid for internal research in the US and India.</p>
-          </div>
-        </ScrollArea>
-      </DialogContent>
-    </Dialog>
-  );
-}
-
 
 export default function Home() {
   const { subreddits, otherSources, isLoaded } = useSubreddits();
@@ -286,7 +182,7 @@ export default function Home() {
 
   if (isSyncing) {
     return (
-        <main className="container mx-auto p-4 md:p-8 flex items-center justify-center h-screen">
+        <main className="flex items-center justify-center h-screen">
             <div className="text-center space-y-4">
                 <Loader2 className="h-12 w-12 mx-auto animate-spin text-primary" />
                 <p className="text-xl font-semibold animate-pulse">{syncMessage}</p>
@@ -296,39 +192,31 @@ export default function Home() {
   }
 
   return (
-    <main className="container mx-auto p-4 md:p-8">
-      <div className="flex justify-between items-start mb-4">
-        {/* Left side */}
-        <div className="flex flex-col items-start gap-2">
+    <main className="p-4 md:p-8">
+      <div className="flex justify-between items-center mb-6">
+        <div>
+            <h1 className="text-3xl font-bold text-white">Canopy View</h1>
+            <p className="text-muted-foreground">High-Level Market Intelligence from Reddit</p>
+        </div>
+        <div className="flex flex-col items-end gap-2">
             <Button onClick={handleSync} disabled={isSyncing}>
               {isSyncing ? (
                 <Loader2 className="mr-2 h-4 w-4 animate-spin" />
               ) : (
                 <RefreshCw className="mr-2 h-4 w-4" />
               )}
-              {isSyncing ? 'Syncing...' : 'Sync Database'}
+              {isSyncing ? 'Nurturing...' : 'Nurture Data (Sync)'}
             </Button>
             <div className="flex items-center text-sm text-muted-foreground gap-2 h-5">
                 { isFetchingSyncStatus ? (
-                    <Skeleton className="h-full w-56" />
+                    <Skeleton className="h-full w-48" />
                 ) : syncStatus ? (
                     <>
                         <Clock className="h-4 w-4" />
-                        <span>Database last updated: {formatDistanceToNow(new Date(syncStatus), { addSuffix: true })}</span>
+                        <span>Kest Nurtured: {formatDistanceToNow(new Date(syncStatus), { addSuffix: true })}</span>
                     </>
-                ) : null}
+                ) : <span className='w-48'></span>}
             </div>
-        </div>
-
-        {/* Right side */}
-        <div className="flex items-center gap-2">
-          <Link href="/manage-subreddits">
-            <Button variant="outline">
-              <Settings className="mr-2 h-4 w-4" />
-              Manage Subreddits
-            </Button>
-          </Link>
-          <DisclaimerDialog />
         </div>
       </div>
 
@@ -342,23 +230,17 @@ export default function Home() {
             <CardContent>
                 <p>{error}</p>
                 <p className="mt-2 text-sm text-muted-foreground">
-                    Please try again or check the subreddits you have entered. Some subreddits may not have an active RSS feed.
+                    This might be due to an issue connecting to the database. Please ensure the database is running and accessible.
                 </p>
             </CardContent>
         </Card>
       )}
 
       {!isLoading && !error && wordData && posts && topicData && (
-        <RedditTrendsDashboard 
-          wordData={wordData}
-          posts={posts}
-          subreddits={subreddits.map(s => s.name)} 
-          otherSources={otherSources.map(s => s.name)}
-          topicData={topicData}
-          removedWords={removedWords}
-          setRemovedWords={setRemovedWords}
-          removedWordsLoaded={removedWordsLoaded}
-        />
+        // Placeholder for the new dashboard grid
+        <div className="text-center py-20">
+          <p className="text-2xl text-muted-foreground">Dashboard content coming soon...</p>
+        </div>
       )}
     </main>
   );

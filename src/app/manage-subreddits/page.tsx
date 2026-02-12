@@ -24,8 +24,7 @@ import { Separator } from '@/components/ui/separator';
 const SubredditFormSchema = z.object({
     subreddit: z.string()
         .trim()
-        .min(1, { message: "Subreddit name cannot be empty." })
-        .refine(s => !s.includes(' ') && !s.includes('/'), { message: "Subreddit name cannot contain spaces or slashes." }),
+        .min(1, { message: "Source name cannot be empty." })
 });
 
 type SubredditFormValues = z.infer<typeof SubredditFormSchema>;
@@ -58,17 +57,13 @@ export default function ManageSubredditsPage() {
   }
 
   return (
-    <main className="container mx-auto max-w-2xl p-4 md:p-8 space-y-8">
-        <div className="flex flex-col sm:flex-row gap-2">
-            <Link href="/" passHref>
-                <Button variant="outline"><ArrowLeft className="mr-2 h-4 w-4" /> Back to Dashboard</Button>
-            </Link>
-        </div>
-
+    <main className="container mx-auto max-w-4xl p-4 md:p-8 space-y-8">
+        <h1 className="text-3xl font-bold">Settings</h1>
+      
       <Card>
         <CardHeader>
-            <CardTitle>Manage Your Subreddits</CardTitle>
-            <CardDescription>Add or remove subreddits to include in your feed.</CardDescription>
+            <CardTitle>Manage Sources (The Grove)</CardTitle>
+            <CardDescription>Add or remove Reddit sources to include in your analysis.</CardDescription>
         </CardHeader>
         <CardContent>
           <Form {...form}>
@@ -78,19 +73,19 @@ export default function ManageSubredditsPage() {
                   name="subreddit"
                   render={({ field }) => (
                     <FormItem className="flex-1">
-                      <FormLabel className="sr-only">Subreddit Name</FormLabel>
+                      <FormLabel className="sr-only">Source Name</FormLabel>
                       <FormControl>
-                        <Input placeholder="Add subreddit, e.g., technology" {...field} />
+                        <Input placeholder="Add source, e.g., r/technology" {...field} />
                       </FormControl>
                       <FormMessage />
                     </FormItem>
                   )}
                 />
-              <Button type="submit">Add Subreddit</Button>
+              <Button type="submit">Add Source</Button>
             </form>
           </Form>
 
-          <h3 className="text-lg font-medium mb-4">Your Active Subreddits</h3>
+          <h3 className="text-lg font-medium mb-4">Your Active Sources</h3>
           {sortedSubreddits.length > 0 ? (
             <ul className="space-y-2">
               {sortedSubreddits.map((source) => (
@@ -109,7 +104,7 @@ export default function ManageSubredditsPage() {
             </ul>
           ) : (
             <div className="text-center text-muted-foreground py-8 border-2 border-dashed rounded-lg">
-                <p>No subreddits added yet.</p>
+                <p>No sources added yet.</p>
             </div>
           )}
         </CardContent>
