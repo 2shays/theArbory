@@ -6,7 +6,7 @@ import { WordChart } from './word-chart';
 import { WordTable } from './word-table';
 import { PostList } from './post-list';
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
-import { Leaf, Rss, BarChart, List, Sparkles, Loader2 } from 'lucide-react';
+import { Leaf, Rss, BarChart, List, Sparkles, Loader2, GitBranch } from 'lucide-react';
 import { TopicAnalysisChart } from './topic-analysis-chart';
 import { Tabs, TabsContent, TabsList, TabsTrigger } from './ui/tabs';
 import { Button } from './ui/button';
@@ -109,29 +109,36 @@ export function RedditTrendsDashboard({
 
         <div className="lg:col-span-1">
             <Card>
-              <Tabs defaultValue="words">
                 <CardHeader>
-                    <TabsList className="grid w-full grid-cols-2">
-                      <TabsTrigger value="words">Words</TabsTrigger>
-                      <TabsTrigger value="topics">Topics</TabsTrigger>
-                    </TabsList>
+                    <div className="flex items-center gap-2">
+                        <GitBranch className="h-5 w-5" />
+                        <CardTitle>The Branches</CardTitle>
+                    </div>
+                    <CardDescription>Key words and topics identified from the source data.</CardDescription>
                 </CardHeader>
-                <CardContent className="h-[40rem]">
-                  <TabsContent value="words" className="h-full">
-                      <WordChart 
-                        data={topWords} 
-                        onWordClick={handleWordClick} 
-                        selectedWord={selectedWord}
-                      />
-                  </TabsContent>
-                  <TabsContent value="topics" className="h-full">
-                      <TopicAnalysisChart 
-                        data={topicData}
-                        onTopicClick={handleTopicClick}
-                        selectedTopic={selectedTopic}
-                      />
-                  </TabsContent>
-                </CardContent>
+                <Tabs defaultValue="words" className="w-full">
+                    <div className="px-6">
+                        <TabsList className="grid w-full grid-cols-2">
+                            <TabsTrigger value="words">Words</TabsTrigger>
+                            <TabsTrigger value="topics">Topics</TabsTrigger>
+                        </TabsList>
+                    </div>
+                    <CardContent className="h-[40rem] pt-4">
+                        <TabsContent value="words" className="h-full mt-0">
+                            <WordChart 
+                                data={topWords} 
+                                onWordClick={handleWordClick} 
+                                selectedWord={selectedWord}
+                            />
+                        </TabsContent>
+                        <TabsContent value="topics" className="h-full mt-0">
+                            <TopicAnalysisChart 
+                                data={topicData}
+                                onTopicClick={handleTopicClick}
+                                selectedTopic={selectedTopic}
+                            />
+                        </TabsContent>
+                    </CardContent>
               </Tabs>
             </Card>
         </div>
