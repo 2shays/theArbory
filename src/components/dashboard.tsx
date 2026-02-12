@@ -6,7 +6,7 @@ import { WordChart } from './word-chart';
 import { WordTable } from './word-table';
 import { PostList } from './post-list';
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
-import { Leaf, Rss, BarChart, List, Sparkles, Loader2, GitBranch } from 'lucide-react';
+import { Newspaper, Scissors, Sun, Sparkles, Loader2, GitBranch } from 'lucide-react';
 import { TopicAnalysisChart } from './topic-analysis-chart';
 import { Tabs, TabsContent, TabsList, TabsTrigger } from './ui/tabs';
 import { Button } from './ui/button';
@@ -90,7 +90,7 @@ export function RedditTrendsDashboard({
         <div className="lg:col-span-2">
             <div className="space-y-1.5 mb-4">
               <div className="flex items-center gap-2">
-                  <Rss className="h-5 w-5" />
+                  <Newspaper className="h-5 w-5" />
                   <CardTitle>The Grove</CardTitle>
               </div>
               <CardDescription>Latest posts and comments. Click a word or topic below to highlight.</CardDescription>
@@ -148,8 +148,8 @@ export function RedditTrendsDashboard({
         <CardHeader className="flex flex-col sm:flex-row items-start sm:items-center justify-between gap-4">
             <div>
                 <div className="flex items-center gap-2">
-                    <Sparkles className="h-5 w-5 text-primary" />
-                    <CardTitle>AI-Powered Content Strategy</CardTitle>
+                    <Sun className="h-5 w-5 text-primary" />
+                    <CardTitle>The Canopy</CardTitle>
                 </div>
                 <CardDescription className="mt-1.5">Get AI-generated content ideas for different platforms based on the current Reddit discussions.</CardDescription>
             </div>
@@ -199,8 +199,8 @@ export function RedditTrendsDashboard({
       <Card>
         <CardHeader>
             <div className="flex items-center gap-2">
-              <List className="h-5 w-5" />
-              <CardTitle>Full Word Count Data</CardTitle>
+              <Scissors className="h-5 w-5" />
+              <CardTitle>Prune Data</CardTitle>
             </div>
             <CardDescription>Manage the word list used for charts and analysis. Click 'Apply Changes' to update the dashboard.</CardDescription>
         </CardHeader>

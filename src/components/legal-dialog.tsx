@@ -8,20 +8,20 @@ import {
   DialogTrigger,
 } from "@/components/ui/dialog"
 import { Button } from "@/components/ui/button"
-import { Scale } from "lucide-react";
+import { Landmark } from "lucide-react";
 
-export function LegalDialog() {
+export function BedrockDialog() {
   return (
     <Dialog>
       <DialogTrigger asChild>
         <Button variant="outline">
-          <Scale className="mr-2 h-4 w-4" />
-          Legal
+          <Landmark className="mr-2 h-4 w-4" />
+          The Bedrock
         </Button>
       </DialogTrigger>
       <DialogContent className="sm:max-w-[425px]">
         <DialogHeader>
-          <DialogTitle>Legal & Data Usage Information</DialogTitle>
+          <DialogTitle>The Bedrock: Legal & Data Usage</DialogTitle>
           <DialogDescription>
             Understanding the data sources and limitations of this tool.
           </DialogDescription>

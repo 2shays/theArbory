@@ -1,7 +1,7 @@
 'use client';
 import { useEffect, useState } from 'react';
 import Link from 'next/link';
-import { Clock, RefreshCw, Loader2, GitBranch } from 'lucide-react';
+import { Clock, RefreshCw, Loader2, Spline } from 'lucide-react';
 import { useSubreddits } from '@/hooks/use-subreddits';
 import { useRemovedWords } from '@/hooks/use-removed-words';
 import { RedditTrendsDashboard } from '@/components/dashboard';
@@ -13,7 +13,7 @@ import { getTopicAnalysis } from '@/lib/data';
 import { formatDistanceToNow } from 'date-fns';
 import { supabase } from '@/lib/supabase';
 import { useToast } from '@/hooks/use-toast';
-import { LegalDialog } from '@/components/legal-dialog';
+import { BedrockDialog } from '@/components/legal-dialog';
 import { ArborlyLogo } from '@/components/arborly-logo';
 
 
@@ -229,10 +229,10 @@ export default function Home() {
 
         {/* Right Aligned */}
         <div className="flex items-center gap-4 justify-self-end">
-            <LegalDialog />
+            <BedrockDialog />
             <Link href="/manage-subreddits">
                 <Button variant="outline">
-                    <GitBranch className="mr-2 h-4 w-4" />
+                    <Spline className="mr-2 h-4 w-4" />
                     The Roots
                 </Button>
             </Link>
