@@ -1,7 +1,7 @@
 'use client';
 import { useEffect, useState } from 'react';
 import Link from 'next/link';
-import { Clock, RefreshCw, Loader2, GitBranch } from 'lucide-react';
+import { Clock, Sprout, Loader2, GitBranch } from 'lucide-react';
 import { useSubreddits } from '@/hooks/use-subreddits';
 import { useRemovedWords } from '@/hooks/use-removed-words';
 import { RedditTrendsDashboard } from '@/components/dashboard';
@@ -202,7 +202,7 @@ export default function Home() {
               {isSyncing ? (
                 <Loader2 className="mr-2 h-4 w-4 animate-spin" />
               ) : (
-                <RefreshCw className="mr-2 h-4 w-4" />
+                <Sprout className="mr-2 h-4 w-4" />
               )}
               {isSyncing ? 'Nurturing...' : 'Nurture Data (Sync)'}
             </Button>

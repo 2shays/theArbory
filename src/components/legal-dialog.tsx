@@ -8,14 +8,14 @@ import {
   DialogTrigger,
 } from "@/components/ui/dialog"
 import { Button } from "@/components/ui/button"
-import { Landmark } from "lucide-react";
+import { Cuboid } from "lucide-react";
 
 export function BedrockDialog() {
   return (
     <Dialog>
       <DialogTrigger asChild>
         <Button variant="outline">
-          <Landmark className="mr-2 h-4 w-4" />
+          <Cuboid className="mr-2 h-4 w-4" />
           The Bedrock
         </Button>
       </DialogTrigger>

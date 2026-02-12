@@ -6,7 +6,7 @@ import { WordChart } from './word-chart';
 import { WordTable } from './word-table';
 import { PostList } from './post-list';
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
-import { Trees, Scissors, Sun, Sparkles, Loader2, Spline } from 'lucide-react';
+import { Trees, Scissors, Sun, Sparkles, Loader2, Leaf } from 'lucide-react';
 import { TopicAnalysisChart } from './topic-analysis-chart';
 import { Tabs, TabsContent, TabsList, TabsTrigger } from './ui/tabs';
 import { Button } from './ui/button';
@@ -111,7 +111,7 @@ export function RedditTrendsDashboard({
             <Card>
                 <CardHeader>
                     <div className="flex items-center gap-2">
-                        <Spline className="h-5 w-5" />
+                        <Leaf className="h-5 w-5" />
                         <CardTitle>The Branches</CardTitle>
                     </div>
                     <CardDescription>Key words and topics identified from the source data.</CardDescription>
