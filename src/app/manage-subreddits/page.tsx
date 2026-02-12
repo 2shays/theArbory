@@ -5,7 +5,7 @@ import { useSubreddits } from '@/hooks/use-subreddits';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
-import { X, ArrowLeft, Loader2, Rss, Spline } from 'lucide-react';
+import { X, ArrowLeft, Loader2, Rss, GitBranch } from 'lucide-react';
 import { useToast } from '@/hooks/use-toast';
 import { useForm } from 'react-hook-form';
 import { zodResolver } from '@hookform/resolvers/zod';
@@ -66,7 +66,7 @@ export default function ManageSubredditsPage() {
             </Link>
         </Button>
         <div className="flex items-center gap-3">
-          <Spline className="h-8 w-8" />
+          <GitBranch className="h-8 w-8" />
           <h1 className="text-3xl font-bold">The Roots</h1>
         </div>
       </div>

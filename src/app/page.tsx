@@ -1,7 +1,7 @@
 'use client';
 import { useEffect, useState } from 'react';
 import Link from 'next/link';
-import { Clock, RefreshCw, Loader2, Spline } from 'lucide-react';
+import { Clock, RefreshCw, Loader2, GitBranch } from 'lucide-react';
 import { useSubreddits } from '@/hooks/use-subreddits';
 import { useRemovedWords } from '@/hooks/use-removed-words';
 import { RedditTrendsDashboard } from '@/components/dashboard';
@@ -232,7 +232,7 @@ export default function Home() {
             <BedrockDialog />
             <Link href="/manage-subreddits">
                 <Button variant="outline">
-                    <Spline className="mr-2 h-4 w-4" />
+                    <GitBranch className="mr-2 h-4 w-4" />
                     The Roots
                 </Button>
             </Link>
