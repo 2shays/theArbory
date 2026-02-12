@@ -65,12 +65,12 @@ export default function ManageSubredditsPage() {
                 <span className="sr-only">Back to Dashboard</span>
             </Link>
         </Button>
-        <h1 className="text-3xl font-bold">Settings</h1>
+        <h1 className="text-3xl font-bold">The Roots</h1>
       </div>
       
       <Card>
         <CardHeader>
-            <CardTitle>Manage Sources (The Grove)</CardTitle>
+            <CardTitle>Manage Sources</CardTitle>
             <CardDescription>Add or remove Reddit sources to include in your analysis.</CardDescription>
         </CardHeader>
         <CardContent>

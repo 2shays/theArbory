@@ -91,7 +91,7 @@ export function RedditTrendsDashboard({
             <div className="space-y-1.5 mb-4">
               <div className="flex items-center gap-2">
                   <Rss className="h-5 w-5" />
-                  <CardTitle>Recent Posts & Comments</CardTitle>
+                  <CardTitle>The Grove</CardTitle>
               </div>
               <CardDescription>Latest posts and comments. Click a word or topic below to highlight.</CardDescription>
               <p className="text-sm text-muted-foreground">

@@ -1,7 +1,7 @@
 'use client';
 import { useEffect, useState } from 'react';
 import Link from 'next/link';
-import { Settings, Clock, RefreshCw, Loader2 } from 'lucide-react';
+import { Clock, RefreshCw, Loader2, GitBranch } from 'lucide-react';
 import { useSubreddits } from '@/hooks/use-subreddits';
 import { useRemovedWords } from '@/hooks/use-removed-words';
 import { RedditTrendsDashboard } from '@/components/dashboard';
@@ -13,6 +13,8 @@ import { getTopicAnalysis } from '@/lib/data';
 import { formatDistanceToNow } from 'date-fns';
 import { supabase } from '@/lib/supabase';
 import { useToast } from '@/hooks/use-toast';
+import { LegalDialog } from '@/components/legal-dialog';
+import { ArborlyLogo } from '@/components/arborly-logo';
 
 
 function DashboardSkeleton() {
@@ -193,38 +195,47 @@ export default function Home() {
 
   return (
     <main className="p-4 md:p-8">
-      <div className="flex justify-between items-center mb-6">
-        <div>
-            <h1 className="text-3xl font-bold text-white">Canopy View</h1>
+      <div className="grid grid-cols-3 items-center mb-8 gap-4">
+        {/* Left Aligned */}
+        <div className="flex flex-col items-start gap-2 justify-self-start">
+            <Button onClick={handleSync} disabled={isSyncing}>
+              {isSyncing ? (
+                <Loader2 className="mr-2 h-4 w-4 animate-spin" />
+              ) : (
+                <RefreshCw className="mr-2 h-4 w-4" />
+              )}
+              {isSyncing ? 'Nurturing...' : 'Nurture Data (Sync)'}
+            </Button>
+            <div className="flex items-center text-sm text-muted-foreground gap-2 h-5">
+                { isFetchingSyncStatus ? (
+                    <Skeleton className="h-full w-48" />
+                ) : syncStatus ? (
+                    <>
+                        <Clock className="h-4 w-4" />
+                        <span>Last Nurtured: {formatDistanceToNow(new Date(syncStatus), { addSuffix: true })}</span>
+                    </>
+                ) : <span className='w-48'></span>}
+            </div>
+        </div>
+
+        {/* Center Aligned */}
+        <div className="text-center">
+            <div className="flex items-center justify-center gap-3">
+                <ArborlyLogo />
+                <h1 className="text-4xl font-bold">The Arborly</h1>
+            </div>
             <p className="text-muted-foreground">High-Level Market Intelligence from Reddit</p>
         </div>
-         <div className="flex items-center gap-4">
+
+        {/* Right Aligned */}
+        <div className="flex items-center gap-4 justify-self-end">
+            <LegalDialog />
             <Link href="/manage-subreddits">
                 <Button variant="outline">
-                    <Settings className="mr-2 h-4 w-4" />
-                    Settings
+                    <GitBranch className="mr-2 h-4 w-4" />
+                    The Roots
                 </Button>
             </Link>
-            <div className="flex flex-col items-end gap-2">
-                <Button onClick={handleSync} disabled={isSyncing}>
-                  {isSyncing ? (
-                    <Loader2 className="mr-2 h-4 w-4 animate-spin" />
-                  ) : (
-                    <RefreshCw className="mr-2 h-4 w-4" />
-                  )}
-                  {isSyncing ? 'Nurturing...' : 'Nurture Data (Sync)'}
-                </Button>
-                <div className="flex items-center text-sm text-muted-foreground gap-2 h-5">
-                    { isFetchingSyncStatus ? (
-                        <Skeleton className="h-full w-48" />
-                    ) : syncStatus ? (
-                        <>
-                            <Clock className="h-4 w-4" />
-                            <span>Last Nurtured: {formatDistanceToNow(new Date(syncStatus), { addSuffix: true })}</span>
-                        </>
-                    ) : <span className='w-48'></span>}
-                </div>
-            </div>
         </div>
       </div>
 
