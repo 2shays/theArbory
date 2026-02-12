@@ -4,8 +4,8 @@ export const ArborlyLogo = () => (
   <Image
     src="/logo.png"
     alt="Arborly Logo"
-    width={75}
-    height={20}
-    className="h-auto w-20"
+    width={60}
+    height={15}
+    className="h-auto w-auto"
   />
 );
