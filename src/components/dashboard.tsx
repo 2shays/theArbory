@@ -86,16 +86,6 @@ export function RedditTrendsDashboard({
 
   return (
     <div className="flex flex-col gap-8">
-      <header className="flex flex-col items-center text-center gap-2">
-        <div className="flex items-center gap-3">
-            <Leaf className="h-10 w-10 text-primary" />
-            <h1 className="text-4xl md:text-5xl font-bold font-headline tracking-tight">Reddit Trends</h1>
-        </div>
-        <p className="text-lg text-muted-foreground max-w-3xl">
-          Analyzing the top posts and their comment threads from the selected subreddits and news sources.
-        </p>
-      </header>
-      
       <div className="grid grid-cols-1 lg:grid-cols-3 gap-8 items-start">
         <div className="lg:col-span-2">
             <div className="space-y-1.5 mb-4">

@@ -58,7 +58,15 @@ export default function ManageSubredditsPage() {
 
   return (
     <main className="container mx-auto max-w-4xl p-4 md:p-8 space-y-8">
+      <div className="flex items-center gap-4">
+        <Button asChild variant="outline" size="icon">
+            <Link href="/">
+                <ArrowLeft />
+                <span className="sr-only">Back to Dashboard</span>
+            </Link>
+        </Button>
         <h1 className="text-3xl font-bold">Settings</h1>
+      </div>
       
       <Card>
         <CardHeader>

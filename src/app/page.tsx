@@ -198,24 +198,32 @@ export default function Home() {
             <h1 className="text-3xl font-bold text-white">Canopy View</h1>
             <p className="text-muted-foreground">High-Level Market Intelligence from Reddit</p>
         </div>
-        <div className="flex flex-col items-end gap-2">
-            <Button onClick={handleSync} disabled={isSyncing}>
-              {isSyncing ? (
-                <Loader2 className="mr-2 h-4 w-4 animate-spin" />
-              ) : (
-                <RefreshCw className="mr-2 h-4 w-4" />
-              )}
-              {isSyncing ? 'Nurturing...' : 'Nurture Data (Sync)'}
-            </Button>
-            <div className="flex items-center text-sm text-muted-foreground gap-2 h-5">
-                { isFetchingSyncStatus ? (
-                    <Skeleton className="h-full w-48" />
-                ) : syncStatus ? (
-                    <>
-                        <Clock className="h-4 w-4" />
-                        <span>Kest Nurtured: {formatDistanceToNow(new Date(syncStatus), { addSuffix: true })}</span>
-                    </>
-                ) : <span className='w-48'></span>}
+         <div className="flex items-center gap-4">
+            <Link href="/manage-subreddits">
+                <Button variant="outline">
+                    <Settings className="mr-2 h-4 w-4" />
+                    Settings
+                </Button>
+            </Link>
+            <div className="flex flex-col items-end gap-2">
+                <Button onClick={handleSync} disabled={isSyncing}>
+                  {isSyncing ? (
+                    <Loader2 className="mr-2 h-4 w-4 animate-spin" />
+                  ) : (
+                    <RefreshCw className="mr-2 h-4 w-4" />
+                  )}
+                  {isSyncing ? 'Nurturing...' : 'Nurture Data (Sync)'}
+                </Button>
+                <div className="flex items-center text-sm text-muted-foreground gap-2 h-5">
+                    { isFetchingSyncStatus ? (
+                        <Skeleton className="h-full w-48" />
+                    ) : syncStatus ? (
+                        <>
+                            <Clock className="h-4 w-4" />
+                            <span>Last Nurtured: {formatDistanceToNow(new Date(syncStatus), { addSuffix: true })}</span>
+                        </>
+                    ) : <span className='w-48'></span>}
+                </div>
             </div>
         </div>
       </div>
@@ -237,10 +245,16 @@ export default function Home() {
       )}
 
       {!isLoading && !error && wordData && posts && topicData && (
-        // Placeholder for the new dashboard grid
-        <div className="text-center py-20">
-          <p className="text-2xl text-muted-foreground">Dashboard content coming soon...</p>
-        </div>
+         <RedditTrendsDashboard
+          wordData={wordData}
+          posts={posts}
+          subreddits={subreddits.map(s => s.name)}
+          otherSources={otherSources.map(s => s.name)}
+          topicData={topicData}
+          removedWords={removedWords}
+          setRemovedWords={setRemovedWords}
+          removedWordsLoaded={removedWordsLoaded}
+        />
       )}
     </main>
   );
