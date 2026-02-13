@@ -1,5 +1,5 @@
 'use client';
-import { useState, useEffect } from 'react';
+import { useState, useEffect, useMemo } from 'react';
 import { toast } from '@/hooks/use-toast';
 
 type SourceFromDB = {
@@ -149,8 +149,8 @@ export function useSubreddits() {
         };
     }, []);
 
-    const subreddits = state.sources.filter(s => s.type === 'reddit');
-    const otherSources = state.sources.filter(s => s.type === 'external');
+    const subreddits = useMemo(() => state.sources.filter(s => s.type === 'reddit'), [state.sources]);
+    const otherSources = useMemo(() => state.sources.filter(s => s.type === 'external'), [state.sources]);
 
     return { subreddits, otherSources, isLoaded: state.isLoaded };
 }
