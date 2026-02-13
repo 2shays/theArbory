@@ -9,7 +9,6 @@ import type { Post, WordCount, TopicAnalysisData } from '@/lib/types';
 import { Button } from '@/components/ui/button';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import { Skeleton } from '@/components/ui/skeleton';
-import { getTopicAnalysis } from '@/lib/data';
 import { formatDistanceToNow } from 'date-fns';
 import { supabase } from '@/lib/supabase';
 import { useToast } from '@/hooks/use-toast';
@@ -55,8 +54,7 @@ export default function Home() {
   const [wordData, setWordData] = useState<WordCount[] | null>(null);
   const [posts, setPosts] = useState<Post[] | null>(null);
   const [topicData, setTopicData] = useState<TopicAnalysisData[] | null>(null);
-  const [isFetchingPosts, setIsFetchingPosts] = useState(true);
-  const [isAnalyzingTopics, setIsAnalyzingTopics] = useState(false);
+  const [isLoadingData, setIsLoadingData] = useState(true);
   const [error, setError] = useState<string | null>(null);
   const [syncStatus, setSyncStatus] = useState<string | null>(null);
   const [isFetchingSyncStatus, setIsFetchingSyncStatus] = useState(true);
@@ -151,17 +149,14 @@ export default function Home() {
     fetchSyncStatus();
   }, []);
 
-  // Effect to fetch initial data on page load
+  // Effect to fetch all data on page load
   useEffect(() => {
-    if (!isLoaded) return;
+    if (!isLoaded || !removedWordsLoaded) return;
 
     const fetchData = async () => {
-      setIsFetchingPosts(true);
+      setIsLoadingData(true);
       setError(null);
-      setWordData(null);
-      setPosts(null);
       try {
-        // This single API call now fetches both raw posts and pre-computed word data.
         const response = await fetch('/api/reddit-data', {
           method: 'POST',
           headers: { 'Content-Type': 'application/json' },
@@ -176,45 +171,18 @@ export default function Home() {
         const data = await response.json();
         setWordData(data.wordData);
         setPosts(data.posts);
+        setTopicData(data.topicData);
       } catch (e: any) {
         setError(e.message);
       } finally {
-        setIsFetchingPosts(false);
+        setIsLoadingData(false);
       }
     };
 
     fetchData();
-  }, [isLoaded]); // Only depends on sources being loaded
-
-  // Effect to run topic analysis (still on client for now)
-  useEffect(() => {
-    if (!posts || !removedWordsLoaded) return;
-
-    // Defer heavy topic analysis to prevent blocking the UI thread on initial load.
-    // This makes the UI, including modals, feel responsive immediately.
-    const timerId = setTimeout(() => {
-        const analyzeTopics = async () => {
-            setIsAnalyzingTopics(true);
-            try {
-                const analysisResult = await getTopicAnalysis(posts, removedWords);
-                setTopicData(analysisResult);
-            } catch (e) {
-                console.error("Error during topic analysis:", e);
-                setTopicData([]);
-            } finally {
-                setIsAnalyzingTopics(false);
-            }
-        };
-
-        analyzeTopics();
-    }, 100); // A short delay is enough to let the main thread breathe.
-
-    // Cleanup the timeout if the component unmounts or dependencies change.
-    return () => clearTimeout(timerId);
-
-  }, [posts, removedWords, removedWordsLoaded]);
+  }, [isLoaded, removedWordsLoaded]);
   
-  const isLoading = !isLoaded || isFetchingPosts || !removedWordsLoaded || (posts && isAnalyzingTopics);
+  const isLoading = isLoadingData || !isLoaded || !removedWordsLoaded;
 
   if (isSyncing) {
     return (
@@ -286,7 +254,7 @@ export default function Home() {
 
       {isLoading && <DashboardSkeleton />}
       
-      {isLoaded && removedWordsLoaded && error && (
+      {!isLoading && error && (
         <Card className="bg-destructive/10 border-destructive">
             <CardHeader>
                 <CardTitle className="text-destructive">An Error Occurred</CardTitle>
