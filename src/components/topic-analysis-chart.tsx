@@ -14,7 +14,6 @@ interface TopicAnalysisChartProps {
 const chartConfig = {
   mentions: {
     label: "Total Mentions",
-    color: "hsl(var(--chart-2))",
   },
 } satisfies ChartConfig;
 
@@ -128,7 +127,7 @@ export function TopicAnalysisChart({ data, onTopicClick, selectedTopic }: TopicA
           {sortedData.map((entry) => (
             <Cell 
                 key={`cell-${entry.topic}`} 
-                fill={entry.topic === selectedTopic ? 'hsl(var(--primary))' : 'var(--color-mentions)'}
+                fill={entry.topic === selectedTopic ? 'hsl(var(--primary))' : 'hsl(var(--accent))'}
             />
           ))}
         </Bar>

@@ -27,11 +27,6 @@ export function WordTable({ data, initialRemovedWords, onUpdate }: WordTableProp
   const [showRemovedOnly, setShowRemovedOnly] = useState(false);
   const [stagedWords, setStagedWords] = useState(() => new Set(initialRemovedWords));
 
-  // Keep staged words in sync if the initial prop changes
-  useEffect(() => {
-    setStagedWords(new Set(initialRemovedWords));
-  }, [initialRemovedWords]);
-
   const hasPendingChanges = useMemo(() => {
     if (stagedWords.size !== initialRemovedWords.length) return true;
     for (const word of initialRemovedWords) {
@@ -39,6 +34,14 @@ export function WordTable({ data, initialRemovedWords, onUpdate }: WordTableProp
     }
     return false;
   }, [stagedWords, initialRemovedWords]);
+
+  // Keep staged words in sync if the initial prop changes, but only if there are no pending changes.
+  // This prevents losing the user's current staging work if a parent component causes a re-render.
+  useEffect(() => {
+    if (!hasPendingChanges) {
+      setStagedWords(new Set(initialRemovedWords));
+    }
+  }, [initialRemovedWords, hasPendingChanges]);
 
   const sortedData = useMemo(() => {
     const dataToSort = [...data];

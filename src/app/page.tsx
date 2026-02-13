@@ -187,6 +187,23 @@ export default function Home() {
 
     analyzeTopics();
   }, [posts, removedWords, removedWordsLoaded]);
+
+  // Effect to clean up removedWords list
+  useEffect(() => {
+    // If we have the full word list and the list of removed words is loaded...
+    if (wordData && removedWordsLoaded && removedWords.length > 0) {
+        // Create a set of all words that currently exist in the data.
+        const allCurrentWords = new Set(wordData.map(w => w.word));
+        
+        // Filter the removedWords list, keeping only the words that are still relevant.
+        const relevantRemovedWords = removedWords.filter(rw => allCurrentWords.has(rw));
+
+        // Only update state if the list has actually changed to prevent unnecessary re-renders.
+        if (relevantRemovedWords.length !== removedWords.length) {
+            setRemovedWords(relevantRemovedWords);
+        }
+    }
+  }, [wordData, removedWords, removedWordsLoaded, setRemovedWords]);
   
   const isLoading = !isLoaded || isFetchingPosts || !removedWordsLoaded || (posts && isAnalyzingTopics);
 
