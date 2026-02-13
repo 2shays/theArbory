@@ -6,6 +6,6 @@ export const ArborlyLogo = () => (
     alt="Arborly Logo"
     width={45}
     height={11}
-    className="h-auto w-[45px]"
+    className="h-auto w-32"
   />
 );
