@@ -190,20 +190,28 @@ export default function Home() {
   useEffect(() => {
     if (!posts || !removedWordsLoaded) return;
 
-    const analyzeTopics = async () => {
-        setIsAnalyzingTopics(true);
-        try {
-            const analysisResult = await getTopicAnalysis(posts, removedWords);
-            setTopicData(analysisResult);
-        } catch (e) {
-            console.error("Error during topic analysis:", e);
-            setTopicData([]);
-        } finally {
-            setIsAnalyzingTopics(false);
-        }
-    };
+    // Defer heavy topic analysis to prevent blocking the UI thread on initial load.
+    // This makes the UI, including modals, feel responsive immediately.
+    const timerId = setTimeout(() => {
+        const analyzeTopics = async () => {
+            setIsAnalyzingTopics(true);
+            try {
+                const analysisResult = await getTopicAnalysis(posts, removedWords);
+                setTopicData(analysisResult);
+            } catch (e) {
+                console.error("Error during topic analysis:", e);
+                setTopicData([]);
+            } finally {
+                setIsAnalyzingTopics(false);
+            }
+        };
 
-    analyzeTopics();
+        analyzeTopics();
+    }, 100); // A short delay is enough to let the main thread breathe.
+
+    // Cleanup the timeout if the component unmounts or dependencies change.
+    return () => clearTimeout(timerId);
+
   }, [posts, removedWords, removedWordsLoaded]);
 
   // Effect to clean up removedWords list
