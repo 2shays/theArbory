@@ -16,11 +16,10 @@ export async function POST(request: Request) {
       .order('frequency_count', { ascending: false });
 
     // 3. Fetch pre-computed topic analysis data.
-    // NOTE: Assuming 'topic_analysis' table exists with this structure.
     const topicDataPromise = supabase
       .from('topic_analysis')
-      .select('topic_text, mentions, unique_mentions, sentiment_score')
-      .order('mentions', { ascending: false });
+      .select('word_text, frequency_count, sentiment_score')
+      .order('frequency_count', { ascending: false });
 
     // 4. Await all promises.
     const [
@@ -33,8 +32,8 @@ export async function POST(request: Request) {
         topicDataPromise
     ]);
 
-    if (wordAnalysisResult.error) throw wordAnalysisResult.error;
-    if (topicAnalysisResult.error) throw topicAnalysisResult.error;
+    if (wordAnalysisResult.error) throw new Error(wordAnalysisResult.error.message);
+    if (topicAnalysisResult.error) throw new Error(topicAnalysisResult.error.message);
 
     // 5. Map database results to application types.
     const wordData: WordCount[] = (wordAnalysisResult.data || []).map(item => ({
@@ -44,9 +43,9 @@ export async function POST(request: Request) {
     }));
 
     const topicData: TopicAnalysisData[] = (topicAnalysisResult.data || []).map(item => ({
-        topic: item.topic_text,
-        mentions: item.mentions,
-        uniqueMentions: item.unique_mentions,
+        topic: item.word_text,
+        mentions: item.frequency_count,
+        uniqueMentions: item.frequency_count, // Fallback as schema doesn't have unique_mentions
         sentiment: item.sentiment_score,
     }));
 
