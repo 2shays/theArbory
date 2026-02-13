@@ -18,8 +18,8 @@ export async function POST(request: Request) {
     // 3. Fetch pre-computed topic analysis data.
     const topicDataPromise = supabase
       .from('topic_analysis')
-      .select('word_text, frequency_count, sentiment_score')
-      .order('frequency_count', { ascending: false });
+      .select('topic_text, mention_count, unique_mentions, sentiment_score')
+      .order('mention_count', { ascending: false });
 
     // 4. Await all promises.
     const [
@@ -43,9 +43,9 @@ export async function POST(request: Request) {
     }));
 
     const topicData: TopicAnalysisData[] = (topicAnalysisResult.data || []).map(item => ({
-        topic: item.word_text,
-        mentions: item.frequency_count,
-        uniqueMentions: item.frequency_count, // Fallback as schema doesn't have unique_mentions
+        topic: item.topic_text,
+        mentions: item.mention_count,
+        uniqueMentions: item.unique_mentions,
         sentiment: item.sentiment_score,
     }));
 

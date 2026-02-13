@@ -36,8 +36,9 @@ export async function POST() {
     }));
 
     const topicAnalysisToUpsert = topicData.map(item => ({
-      word_text: item.topic, // Using word_text as per user-provided schema
-      frequency_count: item.mentions, // Using frequency_count for mentions
+      topic_text: item.topic,
+      mention_count: item.mentions,
+      unique_mentions: item.uniqueMentions,
       sentiment_score: item.sentiment,
     }));
     
@@ -46,7 +47,7 @@ export async function POST() {
     const { error: deleteWordsError } = await supabase.from('word_analysis').delete().neq('word_text', 'placeholder');
     if (deleteWordsError) throw deleteWordsError;
 
-    const { error: deleteTopicsError } = await supabase.from('topic_analysis').delete().neq('word_text', 'placeholder');
+    const { error: deleteTopicsError } = await supabase.from('topic_analysis').delete().neq('topic_text', 'placeholder');
     if (deleteTopicsError) throw deleteTopicsError;
 
     console.log('[Process Data] Upserting new analysis data to database...');
@@ -56,7 +57,7 @@ export async function POST() {
     }
 
     if (topicAnalysisToUpsert.length > 0) {
-        const { error: upsertTopicsError } = await supabase.from('topic_analysis').upsert(topicAnalysisToUpsert, { onConflict: 'word_text' });
+        const { error: upsertTopicsError } = await supabase.from('topic_analysis').upsert(topicAnalysisToUpsert, { onConflict: 'topic_text' });
         if (upsertTopicsError) throw upsertTopicsError;
     }
 
