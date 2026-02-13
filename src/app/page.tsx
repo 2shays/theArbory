@@ -1,7 +1,6 @@
 'use client';
 import { useEffect, useState } from 'react';
-import Link from 'next/link';
-import { Clock, Sprout, Loader2, GitBranch } from 'lucide-react';
+import { Clock, Sprout, Loader2, GitBranch, Cuboid } from 'lucide-react';
 import { useSubreddits } from '@/hooks/use-subreddits';
 import { useRemovedWords } from '@/hooks/use-removed-words';
 import { RedditTrendsDashboard } from '@/components/dashboard';
@@ -15,6 +14,15 @@ import { supabase } from '@/lib/supabase';
 import { useToast } from '@/hooks/use-toast';
 import { BedrockDialog } from '@/components/legal-dialog';
 import { ArborlyLogo } from '@/components/arborly-logo';
+import {
+  Sheet,
+  SheetContent,
+  SheetDescription,
+  SheetHeader,
+  SheetTitle,
+  SheetTrigger,
+} from '@/components/ui/sheet';
+import ManageSources from '@/app/manage-subreddits/page';
 
 
 function DashboardSkeleton() {
@@ -158,7 +166,7 @@ export default function Home() {
     };
 
     fetchData();
-  }, [isLoaded]);
+  }, [isLoaded, subreddits]); // Re-fetch when subreddits change
 
   // Effect to re-run topic analysis when posts or removed words change
   useEffect(() => {
@@ -230,12 +238,23 @@ export default function Home() {
         {/* Right Aligned */}
         <div className="flex items-center gap-4 justify-self-end">
             <BedrockDialog />
-            <Link href="/manage-subreddits">
-                <Button variant="outline">
-                    <GitBranch className="mr-2 h-4 w-4" />
-                    The Roots
-                </Button>
-            </Link>
+            <Sheet>
+                <SheetTrigger asChild>
+                    <Button variant="outline">
+                        <GitBranch className="mr-2 h-4 w-4" />
+                        The Roots
+                    </Button>
+                </SheetTrigger>
+                <SheetContent className="w-[500px] sm:max-w-lg overflow-y-auto">
+                    <SheetHeader>
+                        <SheetTitle>The Roots</SheetTitle>
+                        <SheetDescription>
+                           Manage the data sources for your analysis. Add or remove subreddits to refine the insights.
+                        </SheetDescription>
+                    </SheetHeader>
+                    <ManageSources />
+                </SheetContent>
+            </Sheet>
         </div>
       </div>
 

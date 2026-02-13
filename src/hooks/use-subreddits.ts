@@ -1,6 +1,6 @@
 'use client';
-import { useState, useEffect, useCallback } from 'react';
-import { useToast } from './use-toast';
+import { useState, useEffect } from 'react';
+import { toast } from '@/hooks/use-toast';
 
 type SourceFromDB = {
     id: string;
@@ -9,92 +9,106 @@ type SourceFromDB = {
     url: string;
 }
 
-export function useSubreddits() {
-  const [sources, setSources] = useState<SourceFromDB[]>([]);
-  const [isLoaded, setIsLoaded] = useState(false);
-  const { toast } = useToast();
+interface SourcesState {
+  sources: SourceFromDB[];
+  isLoaded: boolean;
+}
 
-  const fetchSources = useCallback(async () => {
+// Global state and listeners
+const listeners: Array<(state: SourcesState) => void> = [];
+let memoryState: SourcesState = { sources: [], isLoaded: false };
+
+let isFetching = false;
+let initialFetchDone = false;
+
+function dispatch(partialState: Partial<SourcesState>) {
+  memoryState = { ...memoryState, ...partialState };
+  listeners.forEach((listener) => {
+    listener(memoryState);
+  });
+}
+
+// --- Action Functions ---
+
+async function fetchSources() {
+    if (isFetching) return;
+    isFetching = true;
     try {
-      const response = await fetch('/api/sources');
-      if (!response.ok) {
-        const errorData = await response.json();
-        throw new Error(errorData.error || 'Failed to fetch sources');
-      }
-      const data = await response.json();
-      setSources(data || []);
+        const response = await fetch('/api/sources');
+        if (!response.ok) {
+            const errorData = await response.json();
+            throw new Error(errorData.error || 'Failed to fetch sources');
+        }
+        const data = await response.json();
+        dispatch({ sources: data || [], isLoaded: true });
+        initialFetchDone = true;
     } catch (error: any) {
-      console.error('Error fetching sources:', error.message || error);
-      toast({
-        variant: 'destructive',
-        title: 'Failed to load sources',
-        description: error.message,
-      });
-      setSources([]);
+        console.error('Error fetching sources:', error.message || error);
+        toast({
+            variant: 'destructive',
+            title: 'Failed to load sources',
+            description: error.message,
+        });
+        dispatch({ sources: [], isLoaded: true });
     } finally {
-      setIsLoaded(true);
+        isFetching = false;
     }
-  }, [toast]);
+}
 
-  useEffect(() => {
-    fetchSources();
-  }, [fetchSources]);
-  
-  const addSource = async (source: { name: string, type: 'reddit', url?: string }) => {
+async function addSourceAPI(source: { name: string, type: 'reddit', url?: string }) {
     try {
-      const response = await fetch('/api/sources', {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify(source),
-      });
+        const response = await fetch('/api/sources', {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify(source),
+        });
 
-      if (!response.ok) {
-        const errorData = await response.json();
-        throw new Error(errorData.error || 'Failed to add source');
-      }
-      return await response.json();
+        if (!response.ok) {
+            const errorData = await response.json();
+            throw new Error(errorData.error || 'Failed to add source');
+        }
+        return await response.json();
 
     } catch (error: any) {
-      toast({
-        variant: 'destructive',
-        title: 'Error Adding Source',
-        description: error.message,
-      });
-      return null;
+        toast({
+            variant: 'destructive',
+            title: 'Error Adding Source',
+            description: error.message,
+        });
+        return null;
     }
-  };
+};
 
-  const addSubreddit = async (name: string) => {
+export async function addSubreddit(name: string) {
     const trimmedName = name.trim().replace(/^r\//i, '');
     if (!trimmedName) {
-      toast({
-          variant: 'destructive',
-          title: 'Invalid Subreddit',
-          description: 'Subreddit name cannot be empty.',
-      });
-      return;
+        toast({
+            variant: 'destructive',
+            title: 'Invalid Subreddit',
+            description: 'Subreddit name cannot be empty.',
+        });
+        return;
     }
 
-    const result = await addSource({ name: trimmedName, type: 'reddit' });
-    
+    const result = await addSourceAPI({ name: trimmedName, type: 'reddit' });
+
     if (result) {
         toast({
             title: 'Subreddit Added',
             description: `r/${trimmedName} has been added to your sources.`,
         });
-        await fetchSources(); // Refresh the list
+        await fetchSources();
     }
-  };
+};
 
-  const removeSubreddit = async (id: string) => {
+export async function removeSubreddit(id: string) {
     try {
         const response = await fetch(`/api/sources?id=${id}`, {
             method: 'DELETE',
-            headers: { 'Content-Type': 'application/json' },
         });
 
         if (!response.ok) {
-             const errorData = await response.json();
+            const errorData = await response.json();
             throw new Error(errorData.error || 'Failed to remove source');
         }
 
@@ -102,7 +116,7 @@ export function useSubreddits() {
             title: 'Source Removed',
             description: 'The source has been removed from your list.',
         });
-        await fetchSources(); // Refresh the list
+        await fetchSources();
     } catch (error: any) {
         console.error('Error removing source:', error.message);
         toast({
@@ -111,11 +125,32 @@ export function useSubreddits() {
             description: error.message,
         });
     }
-  };
-  
-  const subreddits = sources.filter(s => s.type === 'reddit');
-  const otherSources = sources.filter(s => s.type === 'external');
+};
 
+// --- The React Hook ---
 
-  return { subreddits, otherSources, addSubreddit, removeSubreddit, isLoaded };
+export function useSubreddits() {
+    const [state, setState] = useState<SourcesState>(memoryState);
+
+    useEffect(() => {
+        // Trigger the initial fetch only if it hasn't been done.
+        if (!initialFetchDone) {
+            fetchSources();
+        }
+        
+        // Subscribe to the global state.
+        listeners.push(setState);
+        return () => {
+            // Unsubscribe on cleanup.
+            const index = listeners.indexOf(setState);
+            if (index > -1) {
+                listeners.splice(index, 1);
+            }
+        };
+    }, []);
+
+    const subreddits = state.sources.filter(s => s.type === 'reddit');
+    const otherSources = state.sources.filter(s => s.type === 'external');
+
+    return { subreddits, otherSources, isLoaded: state.isLoaded };
 }

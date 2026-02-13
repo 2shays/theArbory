@@ -1,12 +1,10 @@
 'use client';
 import { useState } from 'react';
-import Link from 'next/link';
-import { useSubreddits } from '@/hooks/use-subreddits';
+import { useSubreddits, addSubreddit, removeSubreddit } from '@/hooks/use-subreddits';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
-import { X, ArrowLeft, Loader2, Rss, GitBranch } from 'lucide-react';
-import { useToast } from '@/hooks/use-toast';
+import { X, Loader2, Rss } from 'lucide-react';
 import { useForm } from 'react-hook-form';
 import { zodResolver } from '@hookform/resolvers/zod';
 import { z } from 'zod';
@@ -19,7 +17,6 @@ import {
   FormMessage,
 } from '@/components/ui/form';
 import { Badge } from '@/components/ui/badge';
-import { Separator } from '@/components/ui/separator';
 
 const SubredditFormSchema = z.object({
     subreddit: z.string()
@@ -29,9 +26,8 @@ const SubredditFormSchema = z.object({
 
 type SubredditFormValues = z.infer<typeof SubredditFormSchema>;
 
-export default function ManageSubredditsPage() {
-  const { subreddits, otherSources, addSubreddit, removeSubreddit, isLoaded } = useSubreddits();
-  const { toast } = useToast();
+export default function ManageSources() {
+  const { subreddits, otherSources, isLoaded } = useSubreddits();
 
   const sortedSubreddits = [...subreddits].sort((a,b) => a.name.localeCompare(b.name));
   const sortedOtherSources = [...otherSources].sort((a,b) => a.name.localeCompare(b.name));
@@ -50,27 +46,14 @@ export default function ManageSubredditsPage() {
 
   if (!isLoaded) {
     return (
-        <div className="flex justify-center items-center h-screen">
+        <div className="flex justify-center items-center h-48">
             <Loader2 className="h-8 w-8 animate-spin" />
         </div>
     );
   }
 
   return (
-    <main className="container mx-auto max-w-4xl p-4 md:p-8 space-y-8">
-      <div className="flex items-center gap-4">
-        <Button asChild variant="outline" size="icon">
-            <Link href="/">
-                <ArrowLeft />
-                <span className="sr-only">Back to Dashboard</span>
-            </Link>
-        </Button>
-        <div className="flex items-center gap-3">
-          <GitBranch className="h-8 w-8" />
-          <h1 className="text-3xl font-bold">The Roots</h1>
-        </div>
-      </div>
-      
+    <div className="pt-8 space-y-8">
       <Card>
         <CardHeader>
             <CardTitle>Manage Sources</CardTitle>
@@ -147,6 +130,6 @@ export default function ManageSubredditsPage() {
             )}
         </CardContent>
       </Card>
-    </main>
+    </div>
   );
 }
