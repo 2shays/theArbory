@@ -27,7 +27,6 @@ interface RedditTrendsDashboardProps {
   otherSources: string[];
   topicData: TopicAnalysisData[];
   removedWords: string[];
-  setRemovedWords: (words: string[]) => void;
   removedWordsLoaded: boolean;
 }
 
@@ -38,7 +37,6 @@ export function RedditTrendsDashboard({
     otherSources, 
     topicData, 
     removedWords, 
-    setRemovedWords, 
     removedWordsLoaded 
 }: RedditTrendsDashboardProps) {
   const [selectedWord, setSelectedWord] = useState<string | null>(null);
@@ -207,8 +205,7 @@ export function RedditTrendsDashboard({
         <CardContent>
             <WordTable 
               data={wordData} 
-              initialRemovedWords={removedWords}
-              onUpdate={setRemovedWords}
+              removedWords={removedWords}
             />
         </CardContent>
       </Card>

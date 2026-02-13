@@ -51,7 +51,7 @@ function DashboardSkeleton() {
 
 export default function Home() {
   const { subreddits, otherSources, isLoaded } = useSubreddits();
-  const { removedWords, setRemovedWords, isLoaded: removedWordsLoaded } = useRemovedWords();
+  const { removedWords, isLoaded: removedWordsLoaded } = useRemovedWords();
   const [wordData, setWordData] = useState<WordCount[] | null>(null);
   const [posts, setPosts] = useState<Post[] | null>(null);
   const [topicData, setTopicData] = useState<TopicAnalysisData[] | null>(null);
@@ -213,17 +213,6 @@ export default function Home() {
     return () => clearTimeout(timerId);
 
   }, [posts, removedWords, removedWordsLoaded]);
-
-  // Effect to clean up removedWords list
-  useEffect(() => {
-    if (wordData && removedWordsLoaded && removedWords.length > 0) {
-        const allCurrentWords = new Set(wordData.map(w => w.word));
-        const relevantRemovedWords = removedWords.filter(rw => allCurrentWords.has(rw));
-        if (relevantRemovedWords.length !== removedWords.length) {
-            setRemovedWords(relevantRemovedWords);
-        }
-    }
-  }, [wordData, removedWords, removedWordsLoaded, setRemovedWords]);
   
   const isLoading = !isLoaded || isFetchingPosts || !removedWordsLoaded || (posts && isAnalyzingTopics);
 
@@ -319,7 +308,6 @@ export default function Home() {
           otherSources={otherSources.map(s => s.name)}
           topicData={topicData}
           removedWords={removedWords}
-          setRemovedWords={setRemovedWords}
           removedWordsLoaded={removedWordsLoaded}
         />
       )}
