@@ -1,3 +1,4 @@
+
 'use client';
 import { useEffect, useState } from 'react';
 import { Clock, Sprout, Loader2, GitBranch, Cuboid } from 'lucide-react';
@@ -65,33 +66,35 @@ export default function Home() {
 
   const handleSync = async () => {
     setIsSyncing(true);
-    setSyncMessage("Database Syncing... This may take a few minutes.");
-
     const initialSyncTimestamp = syncStatus;
+    
+    // Step 1: Trigger the RSS sync in the database
+    setSyncMessage("Step 1/3: Syncing RSS feeds...");
+    const { error: rpcError } = await supabase.rpc('trigger_rss_sync');
 
-    const { error } = await supabase.rpc('trigger_rss_sync');
-
-    if (error) {
-      console.error("Sync Error:", error);
+    if (rpcError) {
+      console.error("Sync Error:", rpcError);
       toast({
         variant: "destructive",
         title: "Database Sync Failed",
-        description: error.message,
+        description: rpcError.message,
       });
       setIsSyncing(false);
       setSyncMessage(null);
       return;
     }
 
-    // Start polling to check for completion
+    setSyncMessage("Step 2/3: Waiting for sync to complete...");
+
+    // Step 2: Poll to check for the sync completion
     let pollCount = 0;
-    const maxPolls = 24; // 24 polls * 5 seconds = 2 minutes timeout
+    const maxPolls = 24; // 2 minutes timeout
 
     const pollId = setInterval(async () => {
         pollCount++;
         if (pollCount > maxPolls) {
             clearInterval(pollId);
-            toast({ variant: 'destructive', title: 'Sync timed out', description: 'Please try again later.' });
+            toast({ variant: 'destructive', title: 'Sync timed out', description: 'The database sync took too long. Please try again later.' });
             setIsSyncing(false);
             setSyncMessage(null);
             return;
@@ -100,14 +103,29 @@ export default function Home() {
         try {
             const res = await fetch('/api/sync-status');
             const data = await res.json();
+
+            // If the sync timestamp has changed, the sync is done. Now process the data.
             if (data.last_success && data.last_success !== initialSyncTimestamp) {
                 clearInterval(pollId);
-                setSyncMessage("Database Synced. Page refreshing...");
-                setTimeout(() => window.location.reload(), 1500); // Reload after a short delay
+
+                // Step 3: Trigger the server-side data processing
+                setSyncMessage("Step 3/3: Processing data and calculating trends...");
+                const processResponse = await fetch('/api/process-data', { method: 'POST' });
+
+                if (!processResponse.ok) {
+                    const errorData = await processResponse.json();
+                    toast({ variant: 'destructive', title: 'Data processing failed', description: errorData.error || 'An unknown error occurred.' });
+                    setIsSyncing(false);
+                    setSyncMessage(null);
+                    return;
+                }
+
+                setSyncMessage("Nurturing complete. Refreshing page...");
+                setTimeout(() => window.location.reload(), 1500);
             }
         } catch (e) {
             console.error('Error polling sync status:', e);
-            // Don't stop polling for a single network error.
+            // Don't stop polling for a single network error, it might be transient.
         }
     }, 5000); // Poll every 5 seconds
   };
@@ -126,7 +144,6 @@ export default function Home() {
         }
       } catch (e) {
         console.error("Failed to fetch sync status", e);
-        // Don't show an error for this, just fail silently.
       } finally {
         setIsFetchingSyncStatus(false);
       }
@@ -134,7 +151,7 @@ export default function Home() {
     fetchSyncStatus();
   }, []);
 
-  // Effect to fetch posts and word data when subreddits change
+  // Effect to fetch initial data on page load
   useEffect(() => {
     if (!isLoaded) return;
 
@@ -144,6 +161,7 @@ export default function Home() {
       setWordData(null);
       setPosts(null);
       try {
+        // This single API call now fetches both raw posts and pre-computed word data.
         const response = await fetch('/api/reddit-data', {
           method: 'POST',
           headers: { 'Content-Type': 'application/json' },
@@ -166,9 +184,9 @@ export default function Home() {
     };
 
     fetchData();
-  }, [isLoaded, subreddits]); // Re-fetch when subreddits change
+  }, [isLoaded]); // Only depends on sources being loaded
 
-  // Effect to re-run topic analysis when posts or removed words change
+  // Effect to run topic analysis (still on client for now)
   useEffect(() => {
     if (!posts || !removedWordsLoaded) return;
 
@@ -179,7 +197,7 @@ export default function Home() {
             setTopicData(analysisResult);
         } catch (e) {
             console.error("Error during topic analysis:", e);
-            setTopicData([]); // Set to empty on error
+            setTopicData([]);
         } finally {
             setIsAnalyzingTopics(false);
         }
@@ -190,15 +208,9 @@ export default function Home() {
 
   // Effect to clean up removedWords list
   useEffect(() => {
-    // If we have the full word list and the list of removed words is loaded...
     if (wordData && removedWordsLoaded && removedWords.length > 0) {
-        // Create a set of all words that currently exist in the data.
         const allCurrentWords = new Set(wordData.map(w => w.word));
-        
-        // Filter the removedWords list, keeping only the words that are still relevant.
         const relevantRemovedWords = removedWords.filter(rw => allCurrentWords.has(rw));
-
-        // Only update state if the list has actually changed to prevent unnecessary re-renders.
         if (relevantRemovedWords.length !== removedWords.length) {
             setRemovedWords(relevantRemovedWords);
         }
@@ -285,7 +297,7 @@ export default function Home() {
             <CardContent>
                 <p>{error}</p>
                 <p className="mt-2 text-sm text-muted-foreground">
-                    This might be due to an issue connecting to the database. Please ensure the database is running and accessible.
+                    This might be due to an issue connecting to the database. Please ensure the database is running and accessible, and that you have run the required SQL command.
                 </p>
             </CardContent>
         </Card>

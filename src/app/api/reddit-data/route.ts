@@ -1,25 +1,29 @@
+
 import { NextResponse } from 'next/server';
-import { getWordFrequency, getPosts } from '@/lib/data';
+import { getPosts } from '@/lib/data';
+import { supabase } from '@/lib/supabase';
 
 export async function POST(request: Request) {
   try {
-    // The database is now the single source of truth, so we don't need to pass subreddits.
-    // const { subreddits } = await request.json();
-
-    // 1. Fetch posts and comments once
+    // 1. Fetch the raw posts and comments for the post list view.
     const posts = await getPosts();
 
-    // 2. Only get word frequency. Topic analysis is now on the client.
-    const wordData = await getWordFrequency(posts);
+    // 2. Fetch the pre-computed word data directly from the database.
+    const { data: wordData, error: wordError } = await supabase
+      .from('word_counts')
+      .select('*')
+      .order('count', { ascending: false })
+      .limit(1000); // Limit to a reasonable number for the UI.
 
-    // 3. Return posts and word data
-    return NextResponse.json({ wordData, posts });
+    if (wordError) throw wordError;
+
+    // 3. Return both the raw posts and the pre-computed word data.
+    return NextResponse.json({ wordData: wordData || [], posts });
   } catch (error) {
     console.error('API Error:', error);
-    // Be more specific about the error if possible
     const errorMessage = error instanceof Error ? error.message : 'An unknown error occurred.';
     return NextResponse.json(
-      { error: `Failed to fetch and process Reddit data. ${errorMessage}` },
+      { error: `Failed to fetch data. ${errorMessage}` },
       { status: 500 }
     );
   }
