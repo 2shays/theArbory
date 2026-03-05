@@ -19,7 +19,8 @@ export async function POST(request: Request) {
     const topicDataPromise = supabase
       .from('topic_analysis')
       .select('topic_text, mention_count, unique_mentions, sentiment_score')
-      .order('mention_count', { ascending: false });
+      .order('mention_count', { ascending: false })
+      .limit(20);
 
     // 4. Await all promises.
     const [

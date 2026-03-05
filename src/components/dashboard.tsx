@@ -52,6 +52,7 @@ export function RedditTrendsDashboard({
   }, [wordData, removedWords, removedWordsLoaded]);
   
   const topWords = filteredWordData.slice(0, 20);
+  const topTopics = topicData.slice(0, 20);
 
   const handleWordClick = (word: string) => {
     setSelectedTopic(null); // Clear topic selection
@@ -131,7 +132,7 @@ export function RedditTrendsDashboard({
                         </TabsContent>
                         <TabsContent value="topics" className="h-full mt-0">
                             <TopicAnalysisChart 
-                                data={topicData}
+                                data={topTopics}
                                 onTopicClick={handleTopicClick}
                                 selectedTopic={selectedTopic}
                             />
