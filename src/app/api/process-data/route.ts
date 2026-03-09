@@ -22,14 +22,13 @@ export async function POST() {
 
     // 3. Perform analysis
     console.log('[Process Data] Analyzing word frequency and topics...');
-    const wordData = await getWordFrequency(posts); 
+    const wordData = await getWordFrequency(posts, excludedWords); 
     const topicData = await getTopicAnalysis(posts, excludedWords);
     
-    const filteredWordData = wordData.filter(w => !excludedWords.includes(w.word));
-    console.log(`[Process Data] Analysis complete. Found ${filteredWordData.length} words and ${topicData.length} topics.`);
+    console.log(`[Process Data] Analysis complete. Found ${wordData.length} words and ${topicData.length} topics.`);
 
     // 4. Format data for Supabase upsert
-    const wordAnalysisToUpsert = filteredWordData.map(item => ({
+    const wordAnalysisToUpsert = wordData.map(item => ({
       word_text: item.word,
       frequency_count: item.count,
       sentiment_score: item.sentiment,

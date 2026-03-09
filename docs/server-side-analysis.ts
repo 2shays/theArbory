@@ -97,9 +97,10 @@ function cleanText(text: string): string {
 }
 
 
-export async function getWordFrequency(posts: Post[]): Promise<WordCount[]> {
+export async function getWordFrequency(posts: Post[], removedWords: string[] = []): Promise<WordCount[]> {
     try {
         const sentiment = new Sentiment();
+        const allStopWords = new Set([...STOP_WORDS, ...removedWords.map(w => w.toLowerCase())]);
         const wordCounts: Record<string, number> = {};
         const wordSentiments = new Map<string, number[]>(); // Stores sentiment scores for each word
 
@@ -115,7 +116,7 @@ export async function getWordFrequency(posts: Post[]): Promise<WordCount[]> {
                 .toLowerCase()
                 .replace(/[^\w\s']/g, ' ') 
                 .split(/\s+/) 
-                .filter(word => word.length > 2 && !STOP_WORDS.has(word) && isNaN(parseInt(word)));
+                .filter(word => word.length > 2 && !allStopWords.has(word) && isNaN(parseInt(word)));
             
             // Count word frequency
             words.forEach(word => {
@@ -210,8 +211,14 @@ export async function getTopicAnalysis(posts: Post[], removedWords: string[] = [
     });
 
     const topics = Array.from(topicToMentionCount.entries());
+    
+    // Filter out topics that contain a stop word. This is a safety net.
+    const filteredTopics = topics.filter(([topic]) => {
+        const wordsInTopic = topic.split(' ');
+        return !wordsInTopic.some(word => allStopWords.has(word));
+    });
 
-    const significantTopics = topics.filter(([, mentions]) => mentions > 1);
+    const significantTopics = filteredTopics.filter(([, mentions]) => mentions > 1);
 
     const sortedTopics = significantTopics.sort(([, mentionsA], [, mentionsB]) => mentionsB - mentionsA);
     const topTopics = sortedTopics.slice(0, 20);
