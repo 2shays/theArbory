@@ -1,11 +1,12 @@
 # The Arbory
 
-The Arbory is a Reddit market-intelligence dashboard for exploring discussions across selected subreddits and spotting themes, frequently used words, and content opportunities.
+The Arbory is a Reddit social listening dashboard for exploring discussions across selected subreddits and spotting themes, frequently used words, and content opportunities. 
 
 ## Key features
 
 - Browse stored Reddit posts and comments alongside their analysis.
-- Explore interactive word and topic charts and filter the data by subreddit.
+- Explore word and topic frequency
+- Sentiment analysis for words and topics
 - Generate AI-assisted content ideas based on the discussions.
 - Manage which subreddits are shown in the analysis.
 
