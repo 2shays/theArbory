@@ -101,31 +101,23 @@ export async function addSubreddit(name: string) {
     }
 };
 
-export async function removeSubreddit(id: string) {
-    try {
-        const response = await fetch(`/api/sources?id=${id}`, {
-            method: 'DELETE',
-        });
-
-        if (!response.ok) {
-            const errorData = await response.json();
-            throw new Error(errorData.error || 'Failed to remove source');
-        }
-
-        toast({
-            title: 'Source Removed',
-            description: 'The source has been removed from your list.',
-        });
-        await fetchSources();
-    } catch (error: any) {
-        console.error('Error removing source:', error.message);
+export function removeSubreddit(id: string) {
+    const source = memoryState.sources.find((item) => item.id === id);
+    if (!source || source.type !== 'reddit') {
         toast({
             variant: 'destructive',
             title: 'Error Removing Source',
-            description: error.message,
+            description: 'The source could not be found in the current list.',
         });
+        return;
     }
-};
+
+    dispatch({ sources: memoryState.sources.filter((item) => item.id !== id) });
+    toast({
+        title: 'Source Hidden',
+        description: `r/${source.name} is hidden for this session. Its database records are unchanged.`,
+    });
+}
 
 // --- The React Hook ---
 

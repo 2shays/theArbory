@@ -13,12 +13,25 @@ import { Button } from './ui/button';
 import { AIContentIdeas } from './ai-content-ideas';
 import { generateContentIdeas } from '@/ai/flows/content-ideas-flow';
 import {
+  AlertDialog,
+  AlertDialogAction,
+  AlertDialogContent,
+  AlertDialogDescription,
+  AlertDialogFooter,
+  AlertDialogHeader,
+  AlertDialogTitle,
+} from '@/components/ui/alert-dialog';
+import {
   Select,
   SelectContent,
   SelectItem,
   SelectTrigger,
   SelectValue,
 } from "@/components/ui/select"
+
+const IDEA_SOURCE_LIMIT = 30;
+const IDEA_TITLE_LIMIT = 200;
+const IDEA_CONTENT_LIMIT = 1500;
 
 interface RedditTrendsDashboardProps {
   wordData: WordCount[];
@@ -43,6 +56,7 @@ export function RedditTrendsDashboard({
   const [selectedTopic, setSelectedTopic] = useState<string | null>(null);
   const [contentIdeas, setContentIdeas] = useState<ContentIdea[] | null>(null);
   const [isGeneratingIdeas, setIsGeneratingIdeas] = useState(false);
+  const [generationError, setGenerationError] = useState<{ title: string; description: string } | null>(null);
   const [platform, setPlatform] = useState('LinkedIn');
 
   const filteredWordData = useMemo(() => {
@@ -69,10 +83,27 @@ export function RedditTrendsDashboard({
     setIsGeneratingIdeas(true);
     setContentIdeas(null);
     try {
-      const ideas = await generateContentIdeas(posts, platform);
+      const ideaSources = posts.slice(0, IDEA_SOURCE_LIMIT).map(({ title, content }) => ({
+        title: title.slice(0, IDEA_TITLE_LIMIT),
+        content: content.slice(0, IDEA_CONTENT_LIMIT),
+      }));
+      const ideas = await generateContentIdeas(ideaSources, platform);
       setContentIdeas(ideas);
     } catch (e) {
       console.error("Error generating AI content ideas:", e);
+      const errorMessage = e instanceof Error ? e.message : String(e);
+      const isTemporaryGeminiOutage = /UNAVAILABLE|\b503\b|high demand/i.test(errorMessage);
+      setGenerationError(
+        isTemporaryGeminiOutage
+          ? {
+              title: 'Gemini is temporarily busy',
+              description: 'This app uses Gemini’s free tier, which is currently experiencing high server demand. Please try again later.',
+            }
+          : {
+              title: 'Could not generate content ideas',
+              description: 'Something went wrong while generating ideas. Please try again later.',
+            }
+      );
     } finally {
       setIsGeneratingIdeas(false);
     }
@@ -92,7 +123,7 @@ export function RedditTrendsDashboard({
                   <Trees className="h-5 w-5" />
                   <CardTitle>The Grove</CardTitle>
               </div>
-              <CardDescription>Latest posts and comments. Click a word or topic below to highlight.</CardDescription>
+              <CardDescription>Stored posts and comments. Click a word or topic below to highlight.</CardDescription>
               <p className="text-sm text-muted-foreground">
                 Displaying {numPosts} posts and {numComments} comments from {numSources} source{numSources !== 1 ? 's' : ''}.
               </p>
@@ -150,7 +181,7 @@ export function RedditTrendsDashboard({
                     <Sun className="h-5 w-5 text-primary" />
                     <CardTitle>The Canopy</CardTitle>
                 </div>
-                <CardDescription className="mt-1.5">Get AI-generated content ideas for different platforms based on the current Reddit discussions.</CardDescription>
+                <CardDescription className="mt-1.5">Get AI-generated content ideas for different platforms based on the stored Reddit discussions.</CardDescription>
             </div>
             <div className="flex flex-col sm:flex-row items-end sm:items-center gap-2 w-full sm:w-auto">
                 <Select value={platform} onValueChange={setPlatform}>
@@ -210,6 +241,23 @@ export function RedditTrendsDashboard({
             />
         </CardContent>
       </Card>
+
+      <AlertDialog
+        open={generationError !== null}
+        onOpenChange={(open) => {
+          if (!open) setGenerationError(null);
+        }}
+      >
+        <AlertDialogContent>
+          <AlertDialogHeader>
+            <AlertDialogTitle>{generationError?.title}</AlertDialogTitle>
+            <AlertDialogDescription>{generationError?.description}</AlertDialogDescription>
+          </AlertDialogHeader>
+          <AlertDialogFooter>
+            <AlertDialogAction onClick={() => setGenerationError(null)}>Got it</AlertDialogAction>
+          </AlertDialogFooter>
+        </AlertDialogContent>
+      </AlertDialog>
     </div>
   );
 }

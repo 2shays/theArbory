@@ -1,12 +1,18 @@
 
 import { NextResponse } from 'next/server';
 import { supabase } from '@/lib/supabase';
+import { createSupabaseAdminClient } from '@/lib/supabase-admin';
 import { getPosts } from '@/lib/data';
 import { getWordFrequency, getTopicAnalysis } from '../../../../docs/server-side-analysis';
 
 export async function POST() {
+  if (process.env.NODE_ENV === 'production') {
+    return NextResponse.json({ error: 'Data processing is available only in local development.' }, { status: 404 });
+  }
+
   try {
     console.log('[Process Data] Starting server-side data analysis...');
+    const supabaseAdmin = createSupabaseAdminClient();
     
     // 1. Fetch all posts and comments
     const posts = await getPosts();
@@ -43,20 +49,20 @@ export async function POST() {
     
     // 5. Clear old analysis data and insert new data
     console.log('[Process Data] Clearing old analysis data from database...');
-    const { error: deleteWordsError } = await supabase.from('word_analysis').delete().neq('word_text', 'placeholder');
+    const { error: deleteWordsError } = await supabaseAdmin.from('word_analysis').delete().neq('word_text', 'placeholder');
     if (deleteWordsError) throw deleteWordsError;
 
-    const { error: deleteTopicsError } = await supabase.from('topic_analysis').delete().neq('topic_text', 'placeholder');
+    const { error: deleteTopicsError } = await supabaseAdmin.from('topic_analysis').delete().neq('topic_text', 'placeholder');
     if (deleteTopicsError) throw deleteTopicsError;
 
     console.log('[Process Data] Upserting new analysis data to database...');
     if (wordAnalysisToUpsert.length > 0) {
-        const { error: upsertWordsError } = await supabase.from('word_analysis').upsert(wordAnalysisToUpsert, { onConflict: 'word_text' });
+        const { error: upsertWordsError } = await supabaseAdmin.from('word_analysis').upsert(wordAnalysisToUpsert, { onConflict: 'word_text' });
         if (upsertWordsError) throw upsertWordsError;
     }
 
     if (topicAnalysisToUpsert.length > 0) {
-        const { error: upsertTopicsError } = await supabase.from('topic_analysis').upsert(topicAnalysisToUpsert, { onConflict: 'topic_text' });
+        const { error: upsertTopicsError } = await supabaseAdmin.from('topic_analysis').upsert(topicAnalysisToUpsert, { onConflict: 'topic_text' });
         if (upsertTopicsError) throw upsertTopicsError;
     }
 

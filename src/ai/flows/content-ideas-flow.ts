@@ -21,7 +21,7 @@ const ContentIdeasOutputSchema = z.array(ContentIdeaSchema).describe('An array o
 
 
 // 2. Create the main exported function
-export async function generateContentIdeas(posts: Post[], platform: string): Promise<ContentIdea[]> {
+export async function generateContentIdeas(posts: Pick<Post, 'title' | 'content'>[], platform: string): Promise<ContentIdea[]> {
     if (!posts || posts.length === 0) {
         return [];
     }

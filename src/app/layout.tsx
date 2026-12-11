@@ -22,6 +22,12 @@ export default function RootLayout({
         <link href="https://fonts.googleapis.com/css2?family=PT+Sans:ital,wght@0,400;0,700;1,400;1,700&display=swap" rel="stylesheet" />
       </head>
       <body className="font-body antialiased" suppressHydrationWarning>
+          <div
+            role="status"
+            className="sticky top-0 z-50 w-full border-b border-red-300 bg-red-700 px-4 py-3 text-center text-sm font-medium text-white shadow-sm md:px-8 md:text-base"
+          >
+            <span className="font-bold">Data updates have stopped:</span> Reddit ended access to its RSS feed on November 17, 2026. This tool’s data is a frozen snapshot from before that date and can no longer be updated.
+          </div>
           <main>{children}</main>
         <Toaster />
       </body>
