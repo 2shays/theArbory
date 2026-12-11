@@ -7,6 +7,11 @@ import Link from 'next/link';
 export const metadata: Metadata = {
   title: 'The Arborly',
   description: 'High-Level Market Intelligence from Reddit',
+  icons: {
+    icon: '/logo.png',
+    shortcut: '/logo.png',
+    apple: '/logo.png',
+  },
 };
 
 export default function RootLayout({
